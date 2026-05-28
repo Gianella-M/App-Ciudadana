@@ -343,3 +343,9 @@ Para consultas sobre el proyecto, contactar con el equipo de desarrollo.
 ---
 
 **Nota:** Este proyecto sigue principios de arquitectura limpia, modularización y buenas prácticas de desarrollo para facilitar el mantenimiento y escalabilidad.
+=======
+# App-Ciudadana
+
+
+Edit 1: Hola
+>>>>>>> a076ddda3c56b4797cd6880fe1ea65b7baded854
