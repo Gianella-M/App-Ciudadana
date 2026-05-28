@@ -1,0 +1,395 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { fossilService } from '../services/fossilService';
+import { FossilFormData, FossilType, MaterialType, PlaceType, AgeRange } from '../types';
+import { validateFile, validateCoordinates } from '../utils/validation';
+import { MapPin, Upload, Camera } from 'lucide-react';
+
+export const FossilForm: React.FC = () => {
+  const navigate = useNavigate();
+  const [formData, setFormData] = useState<Partial<FossilFormData>>({
+    name: '',
+    contact: '',
+    ageRange: 'AGE_26_35',
+    placeType: 'EDIFICIO',
+    latitude: -27.4692, // Corrientes default
+    longitude: -58.8306,
+    address: '',
+    buildingRelation: '',
+    fossilType: 'DESCONOCIDO',
+    internetConsultation: false,
+    materialType: 'OTRO',
+    comments: '',
+    consent: false,
+  });
+  const [image, setImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [gettingLocation, setGettingLocation] = useState(false);
+
+  useEffect(() => {
+    if (image) {
+      const preview = URL.createObjectURL(image);
+      setImagePreview(preview);
+      return () => URL.revokeObjectURL(preview);
+    }
+  }, [image]);
+
+  const handleGetLocation = () => {
+    setGettingLocation(true);
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setFormData({
+            ...formData,
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+          setGettingLocation(false);
+        },
+        (err) => {
+          setError('No se pudo obtener la ubicación. Por favor, ingrésela manualmente.');
+          setGettingLocation(false);
+        }
+      );
+    } else {
+      setError('Geolocalización no soportada por el navegador');
+      setGettingLocation(false);
+    }
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validation = validateFile(file);
+      if (!validation.valid) {
+        setError(validation.error || '');
+        return;
+      }
+      setImage(file);
+      setError('');
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!image) {
+      setError('Debe subir una imagen del fósil');
+      return;
+    }
+
+    if (!validateCoordinates(formData.latitude!, formData.longitude!)) {
+      setError('Coordenadas inválidas');
+      return;
+    }
+
+    if (!formData.consent) {
+      setError('Debe aceptar el consentimiento para publicar');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const formDataToSend = new FormData();
+      Object.entries(formData).forEach(([key, value]) => {
+        if (key !== 'image' && value !== undefined) {
+          formDataToSend.append(key, String(value));
+        }
+      });
+      formDataToSend.append('image', image);
+
+      await fossilService.createFossil(formDataToSend);
+      navigate('/fossils/my');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Error al registrar el fósil');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <div className="card">
+        <h1 className="text-2xl font-bold text-earth-600 mb-6">
+          Registrar Nuevo Fósil
+        </h1>
+        {error && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {error}
+          </div>
+        )}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Información Personal */}
+          <section>
+            <h2 className="text-lg font-semibold text-earth-500 mb-4">Información Personal</h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Nombre *
+                </label>
+                <input
+                  type="text"
+                  className="input-field"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Contacto (opcional)
+                </label>
+                <input
+                  type="text"
+                  className="input-field"
+                  value={formData.contact || ''}
+                  onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Rango Etario *
+                </label>
+                <select
+                  id="ageRange"
+                  name="ageRange"
+                  value={formData.ageRange}
+                  onChange={(e) => setFormData({ ...formData, ageRange: e.target.value as AgeRange })}
+                  required
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                >
+                  <option value="">Seleccionar rango de edad</option>
+                  <option value="AGE_18_25">18-25</option>
+                  <option value="AGE_26_35">26-35</option>
+                  <option value="AGE_36_45">36-45</option>
+                  <option value="AGE_46_55">46-55</option>
+                  <option value="AGE_56_65">56-65</option>
+                  <option value="AGE_65_PLUS">65+</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* Ubicación */}
+          <section>
+            <h2 className="text-lg font-semibold text-earth-500 mb-4">Ubicación</h2>
+            <div className="space-y-4">
+              <div className="flex items-center space-x-4">
+                <button
+                  type="button"
+                  onClick={handleGetLocation}
+                  className="btn-secondary flex items-center space-x-2"
+                  disabled={gettingLocation}
+                >
+                  <MapPin className="w-4 h-4" />
+                  <span>{gettingLocation ? 'Obteniendo...' : 'Usar mi ubicación'}</span>
+                </button>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">
+                    Latitud *
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    className="input-field"
+                    value={formData.latitude}
+                    onChange={(e) => setFormData({ ...formData, latitude: parseFloat(e.target.value) })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">
+                    Longitud *
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    className="input-field"
+                    value={formData.longitude}
+                    onChange={(e) => setFormData({ ...formData, longitude: parseFloat(e.target.value) })}
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Dirección *
+                </label>
+                <input
+                  type="text"
+                  className="input-field"
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Tipo de Lugar *
+                </label>
+                <select
+                  className="input-field"
+                  value={formData.placeType}
+                  onChange={(e) => setFormData({ ...formData, placeType: e.target.value as PlaceType })}
+                  required
+                >
+                  <option value="EDIFICIO">Edificio</option>
+                  <option value="PARQUE">Parque</option>
+                  <option value="CALLE">Calle</option>
+                  <option value="PLAZA">Plaza</option>
+                  <option value="CONSTRUCCION">Construcción</option>
+                  <option value="OTRO">Otro</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Relación con el Inmueble *
+                </label>
+                <input
+                  type="text"
+                  className="input-field"
+                  value={formData.buildingRelation}
+                  onChange={(e) => setFormData({ ...formData, buildingRelation: e.target.value })}
+                  placeholder="Ej: En la fachada, en el patio, etc."
+                  required
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Información del Fósil */}
+          <section>
+            <h2 className="text-lg font-semibold text-earth-500 mb-4">Información del Fósil</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Tipo de Fósil *
+                </label>
+                <select
+                  className="input-field"
+                  value={formData.fossilType}
+                  onChange={(e) => setFormData({ ...formData, fossilType: e.target.value as FossilType })}
+                  required
+                >
+                  <option value="MOLUSCO">Molusco</option>
+                  <option value="VEGETAL">Vegetal</option>
+                  <option value="VERTEBRADO">Vertebrado</option>
+                  <option value="INVERTEBRADO">Invertebrado</option>
+                  <option value="OTRO">Otro</option>
+                  <option value="DESCONOCIDO">Desconocido</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Tipo de Material *
+                </label>
+                <select
+                  className="input-field"
+                  value={formData.materialType}
+                  onChange={(e) => setFormData({ ...formData, materialType: e.target.value as MaterialType })}
+                  required
+                >
+                  <option value="CALIZA">Caliza</option>
+                  <option value="ARCILLA">Arcilla</option>
+                  <option value="SILICE">Sílice</option>
+                  <option value="HUESO">Hueso</option>
+                  <option value="MADERA">Madera</option>
+                  <option value="OTRO">Otro</option>
+                </select>
+              </div>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="internetConsultation"
+                  checked={formData.internetConsultation}
+                  onChange={(e) => setFormData({ ...formData, internetConsultation: e.target.checked })}
+                  className="w-4 h-4 text-earth-500"
+                />
+                <label htmlFor="internetConsultation" className="text-sm text-stone-700">
+                  Consulté previamente en internet sobre este hallazgo
+                </label>
+              </div>
+            </div>
+          </section>
+
+          {/* Imagen */}
+          <section>
+            <h2 className="text-lg font-semibold text-earth-500 mb-4">Imagen del Fósil</h2>
+            <div className="space-y-4">
+              <div className="border-2 border-dashed border-stone-300 rounded-lg p-6 text-center">
+                <input
+                  type="file"
+                  id="image"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  onChange={handleImageChange}
+                  className="hidden"
+                />
+                <label
+                  htmlFor="image"
+                  className="cursor-pointer flex flex-col items-center space-y-2"
+                >
+                  <Camera className="w-12 h-12 text-stone-400" />
+                  <span className="text-stone-600">Click para subir imagen</span>
+                  <span className="text-xs text-stone-400">JPEG, PNG o WebP (max 5MB)</span>
+                </label>
+              </div>
+              {imagePreview && (
+                <div className="mt-4">
+                  <img
+                    src={imagePreview}
+                    alt="Preview"
+                    className="max-w-full h-auto rounded-lg shadow-md"
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Comentarios */}
+          <section>
+            <h2 className="text-lg font-semibold text-earth-500 mb-4">Comentarios Adicionales</h2>
+            <textarea
+              className="input-field"
+              rows={4}
+              value={formData.comments || ''}
+              onChange={(e) => setFormData({ ...formData, comments: e.target.value })}
+              placeholder="Cualquier información adicional que consideres relevante..."
+            />
+          </section>
+
+          {/* Consentimiento */}
+          <section>
+            <div className="flex items-start space-x-2">
+              <input
+                type="checkbox"
+                id="consent"
+                checked={formData.consent}
+                onChange={(e) => setFormData({ ...formData, consent: e.target.checked })}
+                className="w-4 h-4 text-earth-500 mt-1"
+                required
+              />
+              <label htmlFor="consent" className="text-sm text-stone-700">
+                Consiento que la información y la imagen proporcionada sean utilizadas para fines
+                científicos y educativos dentro del proyecto Fósiles Urbanos Corrientes.
+              </label>
+            </div>
+          </section>
+
+          <button
+            type="submit"
+            className="btn-primary w-full"
+            disabled={loading}
+          >
+            {loading ? 'Registrando...' : 'Registrar Fósil'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};

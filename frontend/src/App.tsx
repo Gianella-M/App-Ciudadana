@@ -1,0 +1,112 @@
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { MainLayout } from './layouts/MainLayout';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { Home } from './pages/Home';
+import { Login } from './pages/Login';
+import { Register } from './pages/Register';
+import { FossilForm } from './pages/FossilForm';
+import { MapView } from './pages/MapView';
+import { MyFossils } from './pages/MyFossils';
+import { Fossils } from './pages/Fossils';
+import { FossilDetail } from './pages/FossilDetail';
+import { Profile } from './pages/Profile';
+import { AdminDashboard } from './pages/AdminDashboard';
+import { ExpertDashboard } from './pages/ExpertDashboard';
+import { OperatorDashboard } from './pages/OperatorDashboard';
+import { CitizenDashboard } from './pages/CitizenDashboard';
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <div className="min-h-screen flex flex-col bg-stone-50">
+          <Routes>
+            <Route path="/" element={<MainLayout><Home /></MainLayout>} />
+            <Route path="/login" element={<MainLayout><Login /></MainLayout>} />
+            <Route path="/register" element={<MainLayout><Register /></MainLayout>} />
+            <Route path="/map" element={<MainLayout><MapView /></MainLayout>} />
+            <Route path="/fossils" element={<MainLayout><Fossils /></MainLayout>} />
+            <Route path="/fossils/:id" element={<MainLayout><FossilDetail /></MainLayout>} />
+            
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <MainLayout><CitizenDashboard /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/dashboard/admin"
+              element={
+                <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+                  <MainLayout><AdminDashboard /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/dashboard/expert"
+              element={
+                <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'EXPERTO']}>
+                  <MainLayout><ExpertDashboard /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/dashboard/operator"
+              element={
+                <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'OPERADOR']}>
+                  <MainLayout><OperatorDashboard /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/dashboard/citizen"
+              element={
+                <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'EXPERTO', 'OPERADOR', 'CIUDADANO']}>
+                  <MainLayout><CitizenDashboard /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/fossil-form"
+              element={
+                <ProtectedRoute>
+                  <MainLayout><FossilForm /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/my-fossils"
+              element={
+                <ProtectedRoute>
+                  <MainLayout><MyFossils /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <MainLayout><Profile /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+      </Router>
+    </AuthProvider>
+  );
+}
+
+export default App;

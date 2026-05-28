@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+//
+// ENUMS
+//
+
+enum UserRole {
+  SUPER_ADMIN
+  EXPERTO
+  OPERADOR
+  CIUDADANO
+}
+
+enum ApprovalStatus {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+}
+
+enum FossilType {
+  MOLUSCO
+  VEGETAL
+  VERTEBRADO
+  INVERTEBRADO
+  OTRO
+  DESCONOCIDO
+}
+
+enum MaterialType {
+  CALIZA
+  ARCILLA
+  SILICE
+  HUESO
+  MADERA
+  OTRO
+}
+
+enum PlaceType {
+  EDIFICIO
+  PARQUE
+  CALLE
+  PLAZA
+  CONSTRUCCION
+  OTRO
+}
+
+enum AgeRange {
+  UNDER_18
+  AGE_18_30
+  AGE_31_50
+  AGE_51_PLUS
+}
+
+enum BuildingRelation {
+  PROPIETARIO
+  INQUILINO
+  VECINO
+  TRANSEUNTE
+  OTRO
+}
+
+//
+// MODELS
+//
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+
+  role      UserRole @default(CIUDADANO)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  fossilRecords FossilRecord[]
+  validations   Validation[]
+}
+
+model FossilRecord {
+  id        String @id @default(uuid())
+
+  //
+  // RELACION CON USUARIO
+  //
+  userId    String
+  user      User @relation(fields: [userId], references: [id])
+
+  //
+  // DATOS PERSONALES
+  //
+  contact   String?
+  ageRange  AgeRange
+
+  //
+  // INFORMACION DEL HALLAZGO
+  //
+  title             String
+  description       String?
+
+  placeType         PlaceType
+  buildingRelation  BuildingRelation
+
+  fossilType        FossilType
+  materialType      MaterialType
+
+  //
+  // GEOLOCALIZACION
+  //
+  latitude          Float
+  longitude         Float
+
+  address           String
+  city              String?
+  province          String?
+
+  //
+  // CONSULTA WEB
+  //
+  internetConsultation Boolean @default(false)
+  consultedSite        String?
+
+  //
+  // COMENTARIOS
+  //
+  comments          String?
+
+  //
+  // CONSENTIMIENTO
+  //
+  consent           Boolean
+
+  //
+  // ESTADO DEL REGISTRO
+  //
+  status            ApprovalStatus @default(PENDIENTE)
+
+  //
+  // FECHAS
+  //
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  //
+  // RELACIONES
+  //
+  images            FossilImage[]
+  validations       Validation[]
+}
+
+model FossilImage {
+  id          String @id @default(uuid())
+
+  imagePath   String
+
+  fossilId    String
+  fossil      FossilRecord @relation(fields: [fossilId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+model Validation {
+  id          String @id @default(uuid())
+
+  //
+  // RELACION CON HALLAZGO
+  //
+  fossilId    String
+  fossil      FossilRecord @relation(fields: [fossilId], references: [id], onDelete: Cascade)
+
+  //
+  // EXPERTO QUE VALIDA
+  //
+  expertId    String
+  expert      User @relation(fields: [expertId], references: [id])
+
+  //
+  // VALIDACION
+  //
+  status      ApprovalStatus
+  comment     String?
+
+  validatedAt DateTime @default(now())
+}
