@@ -36,9 +36,11 @@ export const Register: React.FC = () => {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <div className="p-4 bg-nature-100 rounded-2xl">
-              <Map className="w-12 h-12 text-nature-600" />
-            </div>
+            <img 
+              src="/logo-fondo-blanco.webp" 
+              alt="Fósiles Urbanos" 
+              className="h-28 w-auto object-contain"
+            />
           </div>
           <h1 className="text-3xl font-bold text-earth-700 mb-2">
             Únete al proyecto

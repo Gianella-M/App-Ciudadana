@@ -14,7 +14,11 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center space-x-8">
             <Link to="/" className="text-xl font-bold flex items-center space-x-2 hover:text-earth-200 transition-colors">
-              <Map className="w-6 h-6" />
+              <img 
+                src="/logo-fondo-blanco.webp" 
+                alt="Fósiles Urbanos" 
+                className="h-14 w-14 rounded-full object-cover"
+              />
               <span>Fósiles Urbanos</span>
             </Link>
             
