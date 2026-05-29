@@ -49,9 +49,11 @@ export const Login: React.FC = () => {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
-            <div className="p-4 bg-earth-100 rounded-2xl">
-              <Map className="w-12 h-12 text-earth-600" />
-            </div>
+            <img 
+              src="/logo-fondo-blanco.webp" 
+              alt="Fósiles Urbanos" 
+              className="h-28 w-auto object-contain"
+            />
           </div>
           <h1 className="text-3xl font-bold text-earth-700 mb-2">
             Bienvenido de nuevo
