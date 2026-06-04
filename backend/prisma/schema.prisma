@@ -161,6 +161,9 @@ model FossilImage {
 
   imagePath   String
 
+  order       Int     @default(0)
+  isPrimary   Boolean @default(false)
+
   fossilId    String
   fossil      FossilRecord @relation(fields: [fossilId], references: [id], onDelete: Cascade)
 
