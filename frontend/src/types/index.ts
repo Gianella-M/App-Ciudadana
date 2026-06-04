@@ -39,22 +39,24 @@ export type PlaceType = 'EDIFICIO' | 'PARQUE' | 'CALLE' | 'PLAZA' | 'CONSTRUCCIO
 
 export type AgeRange = "AGE_18_25" | "AGE_26_35" | "AGE_36_45" | "AGE_46_55" | "AGE_56_65" | "AGE_65_PLUS";
 
+export type BuildingRelation = 'PROPIETARIO' | 'INQUILINO' | 'VECINO' | 'TRANSEUNTE' | 'OTRO';
+
 export interface FossilRecord {
   id: string;
   userId: string;
   user?: User;
-  name: string;
-  contact?: string;
+  title: string;
+  description?: string;
   ageRange: AgeRange;
   placeType: PlaceType;
   latitude: number;
   longitude: number;
   address: string;
-  buildingRelation: string;
+  buildingRelation: BuildingRelation;
   fossilType: FossilType;
   internetConsultation: boolean;
   materialType: MaterialType;
-  imagePath: string;
+  images: { id: string; imagePath: string; fossilId: string; createdAt: string }[];
   comments?: string;
   consent: boolean;
   status: ApprovalStatus;
@@ -64,14 +66,14 @@ export interface FossilRecord {
 }
 
 export interface FossilFormData {
-  name: string;
-  contact?: string;
+  title: string;
+  description?: string;
   ageRange: AgeRange;
   placeType: PlaceType;
   latitude: number;
   longitude: number;
   address: string;
-  buildingRelation: string;
+  buildingRelation: BuildingRelation;
   fossilType: FossilType;
   internetConsultation: boolean;
   materialType: MaterialType;

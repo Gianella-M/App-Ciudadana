@@ -11,14 +11,13 @@ export const createFossil = async (req: AuthRequest, res: Response) => {
 
     const data = {
       ...req.body,
-      imagePath: file.filename,
       latitude: parseFloat(req.body.latitude),
       longitude: parseFloat(req.body.longitude),
       internetConsultation: req.body.internetConsultation === 'true',
       consent: req.body.consent === 'true',
     };
 
-    const fossil = await fossilService.createFossil(req.userId!, data);
+    const fossil = await fossilService.createFossil(req.userId!, data, file.filename);
     res.status(201).json({ success: true, data: fossil });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });

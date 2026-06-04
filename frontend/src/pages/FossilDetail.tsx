@@ -131,7 +131,7 @@ export const FossilDetail: React.FC = () => {
       </div>
 
       <div className="card">
-        <h1 className="section-title mb-2">{fossil.name}</h1>
+        <h1 className="section-title mb-2">{fossil.title}</h1>
         {fossil.comments && <p className="text-stone-600">{fossil.comments}</p>}
       </div>
 
@@ -193,7 +193,7 @@ export const FossilDetail: React.FC = () => {
                 position={[fossil.latitude, fossil.longitude]}
                 icon={getMarkerIcon(fossil.status)}
               >
-                <Popup>{fossil.name}</Popup>
+                <Popup>{fossil.title}</Popup>
               </Marker>
             </MapContainer>
           </div>
@@ -217,7 +217,15 @@ export const FossilDetail: React.FC = () => {
           </div>
           <div>
             <p className="text-sm text-stone-500">Relación con el Edificio</p>
-            <p className="font-medium text-stone-800">{fossil.buildingRelation}</p>
+            <p className="font-medium text-stone-800">
+              {{
+                PROPIETARIO: 'Propietario',
+                INQUILINO: 'Inquilino',
+                VECINO: 'Vecino',
+                TRANSEUNTE: 'Transeúnte',
+                OTRO: 'Otro',
+              }[fossil.buildingRelation]}
+            </p>
           </div>
           <div>
             <p className="text-sm text-stone-500">Rango de Edad</p>
@@ -232,12 +240,12 @@ export const FossilDetail: React.FC = () => {
 
 
 
-      {fossil.imagePath && (
+      {fossil.images && fossil.images.length > 0 && (
         <div className="card">
           <h2 className="text-lg font-bold text-earth-700 mb-4">Imagen</h2>
           <img
-            src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.imagePath}`}
-            alt={fossil.name}
+            src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.images[0].imagePath}`}
+            alt={fossil.title}
             className="rounded-lg w-full max-h-96 object-cover"
           />
         </div>

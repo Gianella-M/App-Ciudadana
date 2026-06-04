@@ -235,10 +235,10 @@ export const MapView: React.FC = () => {
                     <p><strong>Registrado por:</strong> {fossil.user?.name || 'Anónimo'}</p>
                     <p><strong>Estado:</strong> {fossil.status}</p>
                   </div>
-                  {fossil.imagePath && (
+                  {fossil.images && fossil.images.length > 0 && (
                     <img
-                      src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.imagePath}`}
-                      alt={fossil.fossilType}
+                      src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.images[0].imagePath}`}
+                      alt={fossil.title}
                       className="rounded-lg mb-3 w-full h-auto"
                       style={{ maxHeight: '120px', objectFit: 'cover' }}
                     />

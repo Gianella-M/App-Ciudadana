@@ -1,11 +1,16 @@
 import prisma from '../config/database';
 import { ApprovalStatus } from '@prisma/client';
 
-export const createFossil = async (userId: string, data: any) => {
+export const createFossil = async (userId: string, data: any, imagePath: string) => {
   return await prisma.fossilRecord.create({
     data: {
       userId,
       ...data,
+      images: {
+        create: {
+          imagePath: imagePath,
+        },
+      },
     },
     include: {
       user: {
@@ -15,6 +20,7 @@ export const createFossil = async (userId: string, data: any) => {
           email: true,
         },
       },
+      images: true,
     },
   });
 };
@@ -26,15 +32,16 @@ export const getFossils = async (page: number = 1, pageSize: number = 10) => {
       skip,
       take: pageSize,
       orderBy: { createdAt: 'desc' },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
           },
+          images: true,
         },
-      },
     }),
     prisma.fossilRecord.count(),
   ]);
@@ -59,6 +66,7 @@ export const getFossilById = async (id: string) => {
           email: true,
         },
       },
+      images: true,
     },
   });
 
@@ -80,6 +88,7 @@ export const getApprovedFossils = async () => {
           name: true,
         },
       },
+      images: true,
     },
   });
 };
@@ -88,6 +97,9 @@ export const getMyFossils = async (userId: string) => {
   return await prisma.fossilRecord.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
+    include: {
+      images: true,
+    },
   });
 };
 
@@ -103,6 +115,7 @@ export const updateFossil = async (id: string, data: any) => {
           email: true,
         },
       },
+      images: true,
     },
   });
 };

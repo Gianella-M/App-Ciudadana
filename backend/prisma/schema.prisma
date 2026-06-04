@@ -103,7 +103,7 @@ model FossilRecord {
   //
   // INFORMACION DEL HALLAZGO
   //
-  title             String
+  title             String?
   description       String?
 
   placeType         PlaceType

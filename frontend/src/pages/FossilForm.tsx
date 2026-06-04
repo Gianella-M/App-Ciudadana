@@ -8,14 +8,14 @@ import { MapPin, Upload, Camera } from 'lucide-react';
 export const FossilForm: React.FC = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState<Partial<FossilFormData>>({
-    name: '',
-    contact: '',
+    title: '',
+    description: '',
     ageRange: 'AGE_26_35',
     placeType: 'EDIFICIO',
     latitude: -27.4692, // Corrientes default
     longitude: -58.8306,
     address: '',
-    buildingRelation: '',
+    buildingRelation: 'PROPIETARIO',
     fossilType: 'DESCONOCIDO',
     internetConsultation: false,
     materialType: 'OTRO',
@@ -123,31 +123,30 @@ export const FossilForm: React.FC = () => {
           </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Información Personal */}
+          {/* Información del Hallazgo */}
           <section>
-            <h2 className="text-lg font-semibold text-earth-500 mb-4">Información Personal</h2>
-            <div className="grid md:grid-cols-2 gap-4">
+            <h2 className="text-lg font-semibold text-earth-500 mb-4">Información del Hallazgo</h2>
+            <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
-                  Nombre *
+                  Título del Hallazgo
                 </label>
                 <input
                   type="text"
                   className="input-field"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  placeholder="Ej: Hallazgo en fachada de edificio"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
-                  Contacto (opcional)
+                  Descripción (opcional)
                 </label>
-                <input
-                  type="text"
+                <textarea
                   className="input-field"
-                  value={formData.contact || ''}
-                  onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 />
               </div>
               <div>
@@ -249,16 +248,20 @@ export const FossilForm: React.FC = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
-                  Relación con el Inmueble *
+                  ¿Del inmueble donde sacaste las fotos vos? (en caso de no ser propietario solicitamos la autorización a los propietarios) *
                 </label>
-                <input
-                  type="text"
+                <select
                   className="input-field"
                   value={formData.buildingRelation}
-                  onChange={(e) => setFormData({ ...formData, buildingRelation: e.target.value })}
-                  placeholder="Ej: En la fachada, en el patio, etc."
+                  onChange={(e) => setFormData({ ...formData, buildingRelation: e.target.value as any })}
                   required
-                />
+                >
+                  <option value="PROPIETARIO">Propietario</option>
+                  <option value="INQUILINO">Inquilino</option>
+                  <option value="VECINO">Vecino</option>
+                  <option value="TRANSEUNTE">Transeúnte</option>
+                  <option value="OTRO">Otro</option>
+                </select>
               </div>
             </div>
           </section>

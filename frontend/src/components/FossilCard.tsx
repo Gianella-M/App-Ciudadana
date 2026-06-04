@@ -26,10 +26,10 @@ export const FossilCard: React.FC<FossilCardProps> = ({ fossil, showStatus = tru
   return (
     <div className="card group">
       <div className="relative">
-        {fossil.imagePath && (
+        {fossil.images && fossil.images.length > 0 && (
           <img
-            src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.imagePath}`}
-            alt={fossil.fossilType}
+            src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.images[0].imagePath}`}
+            alt={fossil.title}
             className="w-full h-48 object-cover rounded-t-xl group-hover:scale-105 transition-transform duration-300"
           />
         )}
