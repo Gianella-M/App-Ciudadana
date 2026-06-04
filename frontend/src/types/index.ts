@@ -41,6 +41,15 @@ export type AgeRange = "AGE_18_25" | "AGE_26_35" | "AGE_36_45" | "AGE_46_55" | "
 
 export type BuildingRelation = 'PROPIETARIO' | 'INQUILINO' | 'VECINO' | 'TRANSEUNTE' | 'OTRO';
 
+export interface FossilImage {
+  id: string;
+  imagePath: string;
+  order: number;
+  isPrimary: boolean;
+  fossilId: string;
+  createdAt: string;
+}
+
 export interface FossilRecord {
   id: string;
   userId: string;
@@ -56,7 +65,7 @@ export interface FossilRecord {
   fossilType: FossilType;
   internetConsultation: boolean;
   materialType: MaterialType;
-  images: { id: string; imagePath: string; fossilId: string; createdAt: string }[];
+  images: FossilImage[];
   comments?: string;
   consent: boolean;
   status: ApprovalStatus;
@@ -77,7 +86,7 @@ export interface FossilFormData {
   fossilType: FossilType;
   internetConsultation: boolean;
   materialType: MaterialType;
-  image: File;
+  images: File[];
   comments?: string;
   consent: boolean;
 }

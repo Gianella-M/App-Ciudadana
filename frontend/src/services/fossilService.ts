@@ -2,6 +2,11 @@ import api from './api';
 import { FossilRecord, FossilFormData, PaginatedResponse } from '../types';
 
 export const fossilService = {
+  /**
+   * Envía un FormData al backend. El caller es responsable de:
+   *  - Construir el FormData con los campos del formulario.
+   *  - Agregar los archivos bajo el campo `images` (múltiple): `files.forEach(f => formData.append('images', f))`.
+   */
   async createFossil(formData: FormData): Promise<FossilRecord> {
     const response = await api.post<FossilRecord>('/fossils', formData, {
       headers: {
