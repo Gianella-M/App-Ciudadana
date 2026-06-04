@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
 import { FossilFormData, FossilType, MaterialType, PlaceType, AgeRange } from '../types';
@@ -10,6 +10,9 @@ import {
 } from '../utils/validation';
 import { MapPin } from 'lucide-react';
 import { DropZone } from '../components/DropZone';
+import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import { DivIcon } from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 export const FossilForm: React.FC = () => {
   const navigate = useNavigate();
@@ -46,8 +49,16 @@ export const FossilForm: React.FC = () => {
           });
           setGettingLocation(false);
         },
-        () => {
-          setError('No se pudo obtener la ubicación. Por favor, ingrésela manualmente.');
+        (err) => {
+          let msg = 'No se pudo obtener la ubicación. Por favor, ingrésela manualmente.';
+          if (err.code === 1) {
+            msg = 'Permiso de ubicación denegado. Habilítalo en el icono 🔒 del navegador o ingresá las coordenadas manualmente.';
+          } else if (err.code === 2) {
+            msg = 'No se pudo determinar la ubicación (GPS/WiFi no disponible). Ingresá las coordenadas manualmente.';
+          } else if (err.code === 3) {
+            msg = 'La geolocalización tardó demasiado. Ingresá las coordenadas manualmente.';
+          }
+          setError(msg);
           setGettingLocation(false);
         }
       );
@@ -120,6 +131,72 @@ export const FossilForm: React.FC = () => {
     () => loading || images.length === 0,
     [loading, images.length]
   );
+
+  // Componente interno: mapa interactivo con pin arrastrable
+  const LocationMap: React.FC = () => {
+    const position: [number, number] = [formData.latitude ?? -27.4692, formData.longitude ?? -58.8306];
+
+    const handleMapClick = useCallback((e: { latlng: { lat: number; lng: number } }) => {
+      setFormData((prev) => ({
+        ...prev,
+        latitude: e.latlng.lat,
+        longitude: e.latlng.lng,
+      }));
+    }, []);
+
+    const MapClickHandler = () => {
+      useMapEvents({ click: handleMapClick });
+      return null;
+    };
+
+    return (
+      <div className="rounded-lg overflow-hidden border border-stone-300 shadow-sm">
+        <MapContainer
+          center={position}
+          zoom={15}
+          style={{ height: '280px', width: '100%' }}
+          className="z-0"
+        >
+          <TileLayer
+            url={import.meta.env.VITE_MAP_TILE_LAYER || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'}
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          />
+          <MapClickHandler />
+          <Marker
+            position={position}
+            draggable={true}
+            eventHandlers={{
+              dragend: (e) => {
+                const marker = e.target;
+                const latLng = marker.getLatLng();
+                setFormData((prev) => ({
+                  ...prev,
+                  latitude: latLng.lat,
+                  longitude: latLng.lng,
+                }));
+              },
+            }}
+            icon={new DivIcon({
+              className: 'custom-marker',
+              html: `<div style="
+                background-color: #d97706;
+                width: 24px;
+                height: 24px;
+                border-radius: 50%;
+                border: 3px solid white;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+              "></div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12],
+            })}
+          />
+        </MapContainer>
+        <p className="text-xs text-stone-500 bg-stone-50 px-3 py-2">
+          Arrastrá el pin naranja o hacé click en el mapa para ajustar la ubicación exacta.
+        </p>
+      </div>
+    );
+  };
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -226,6 +303,7 @@ export const FossilForm: React.FC = () => {
                   />
                 </div>
               </div>
+              <LocationMap />
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
                   Dirección *
