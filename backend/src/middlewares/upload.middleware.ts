@@ -29,3 +29,9 @@ export const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
   fileFilter,
 });
+
+/**
+ * Acepta hasta 5 imágenes por request, enviadas bajo el campo `images`.
+ * Usado por el endpoint de creación de fósiles.
+ */
+export const uploadMultiple = upload.array('images', 5);

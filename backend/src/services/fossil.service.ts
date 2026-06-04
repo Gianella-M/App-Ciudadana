@@ -1,15 +1,17 @@
 import prisma from '../config/database';
 import { ApprovalStatus } from '@prisma/client';
 
-export const createFossil = async (userId: string, data: any, imagePath: string) => {
+export const createFossil = async (userId: string, data: any, imagePaths: string[]) => {
   return await prisma.fossilRecord.create({
     data: {
       userId,
       ...data,
       images: {
-        create: {
-          imagePath: imagePath,
-        },
+        create: imagePaths.map((imagePath, i) => ({
+          imagePath,
+          order: i,
+          isPrimary: i === 0,
+        })),
       },
     },
     include: {
@@ -20,7 +22,9 @@ export const createFossil = async (userId: string, data: any, imagePath: string)
           email: true,
         },
       },
-      images: true,
+      images: {
+        orderBy: { order: 'asc' },
+      },
     },
   });
 };

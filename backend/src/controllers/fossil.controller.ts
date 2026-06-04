@@ -1,12 +1,12 @@
-import { Response } from 'express';
+import { Response, Request } from 'express';
 import * as fossilService from '../services/fossil.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 
 export const createFossil = async (req: AuthRequest, res: Response) => {
   try {
-    const { file } = req;
-    if (!file) {
-      return res.status(400).json({ success: false, message: 'Se requiere una imagen' });
+    const files = req.files as Express.Multer.File[] | undefined;
+    if (!files || files.length === 0) {
+      return res.status(400).json({ success: false, message: 'Se requiere al menos una imagen' });
     }
 
     const data = {
@@ -17,7 +17,8 @@ export const createFossil = async (req: AuthRequest, res: Response) => {
       consent: req.body.consent === 'true',
     };
 
-    const fossil = await fossilService.createFossil(req.userId!, data, file.filename);
+    const filenames = files.map((f) => f.filename);
+    const fossil = await fossilService.createFossil(req.userId!, data, filenames);
     res.status(201).json({ success: true, data: fossil });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });
