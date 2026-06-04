@@ -217,46 +217,51 @@ export const MapView: React.FC = () => {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           />
           <MapViewComponent center={[-27.4692, -58.8306]} />
-          {filteredFossils.map((fossil) => (
-            <Marker
-              key={fossil.id}
-              position={[fossil.latitude, fossil.longitude]}
-              icon={getMarkerIcon(fossil.status)}
-            >
-              <Popup>
-                <div className="p-3 min-w-[250px]">
-                  <h3 className="font-bold text-earth-700 mb-2">{fossil.fossilType}</h3>
-                  <div className="space-y-1 text-sm text-stone-600 mb-3">
-                    <div className="flex items-center space-x-2">
-                      <MapPin className="w-4 h-4" />
-                      <span className="truncate">{fossil.address}</span>
+          {filteredFossils.map((fossil) => {
+            // Imagen primaria: marcada como isPrimary, o la primera como fallback
+            const popupImage =
+              fossil.images?.find((img) => img.isPrimary) ?? fossil.images?.[0];
+            return (
+              <Marker
+                key={fossil.id}
+                position={[fossil.latitude, fossil.longitude]}
+                icon={getMarkerIcon(fossil.status)}
+              >
+                <Popup>
+                  <div className="p-3 min-w-[250px]">
+                    <h3 className="font-bold text-earth-700 mb-2">{fossil.fossilType}</h3>
+                    <div className="space-y-1 text-sm text-stone-600 mb-3">
+                      <div className="flex items-center space-x-2">
+                        <MapPin className="w-4 h-4" />
+                        <span className="truncate">{fossil.address}</span>
+                      </div>
+                      <p><strong>Material:</strong> {fossil.materialType}</p>
+                      <p><strong>Registrado por:</strong> {fossil.user?.name || 'Anónimo'}</p>
+                      <p><strong>Estado:</strong> {fossil.status}</p>
                     </div>
-                    <p><strong>Material:</strong> {fossil.materialType}</p>
-                    <p><strong>Registrado por:</strong> {fossil.user?.name || 'Anónimo'}</p>
-                    <p><strong>Estado:</strong> {fossil.status}</p>
+                    {popupImage && (
+                      <img
+                        src={`${import.meta.env.VITE_API_URL}/uploads/${popupImage.imagePath}`}
+                        alt={fossil.title}
+                        className="rounded-lg mb-3 w-full h-auto"
+                        style={{ maxHeight: '120px', objectFit: 'cover' }}
+                      />
+                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/fossils/${fossil.id}`);
+                      }}
+                      className="btn-primary w-full flex items-center justify-center space-x-2 text-sm py-2"
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>Ver Detalle</span>
+                    </button>
                   </div>
-                  {fossil.images && fossil.images.length > 0 && (
-                    <img
-                      src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.images[0].imagePath}`}
-                      alt={fossil.title}
-                      className="rounded-lg mb-3 w-full h-auto"
-                      style={{ maxHeight: '120px', objectFit: 'cover' }}
-                    />
-                  )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/fossils/${fossil.id}`);
-                    }}
-                    className="btn-primary w-full flex items-center justify-center space-x-2 text-sm py-2"
-                  >
-                    <Eye className="w-4 h-4" />
-                    <span>Ver Detalle</span>
-                  </button>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
+                </Popup>
+              </Marker>
+            );
+          })}
         </MapContainer>
       </div>
 

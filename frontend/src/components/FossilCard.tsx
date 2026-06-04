@@ -11,6 +11,11 @@ interface FossilCardProps {
 export const FossilCard: React.FC<FossilCardProps> = ({ fossil, showStatus = true }) => {
   const navigate = useNavigate();
 
+  // Imagen primaria: la marcada como isPrimary, o la primera como fallback
+  // (mantiene compatibilidad con fósiles sin el flag).
+  const primaryImage =
+    fossil.images?.find((img) => img.isPrimary) ?? fossil.images?.[0];
+
   const getStatusBadge = (status: ApprovalStatus) => {
     switch (status) {
       case 'APROBADO':
@@ -26,9 +31,9 @@ export const FossilCard: React.FC<FossilCardProps> = ({ fossil, showStatus = tru
   return (
     <div className="card group">
       <div className="relative">
-        {fossil.images && fossil.images.length > 0 && (
+        {primaryImage && (
           <img
-            src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.images[0].imagePath}`}
+            src={`${import.meta.env.VITE_API_URL}/uploads/${primaryImage.imagePath}`}
             alt={fossil.title}
             className="w-full h-48 object-cover rounded-t-xl group-hover:scale-105 transition-transform duration-300"
           />
