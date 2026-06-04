@@ -1,9 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
 import { FossilFormData, FossilType, MaterialType, PlaceType, AgeRange } from '../types';
-import { validateFile, validateCoordinates } from '../utils/validation';
-import { MapPin, Upload, Camera } from 'lucide-react';
+import {
+  validateCoordinates,
+  validateFiles,
+  MAX_FOSSIL_IMAGES,
+  type FileValidationError,
+} from '../utils/validation';
+import { MapPin } from 'lucide-react';
+import { DropZone } from '../components/DropZone';
 
 export const FossilForm: React.FC = () => {
   const navigate = useNavigate();
@@ -22,19 +28,11 @@ export const FossilForm: React.FC = () => {
     comments: '',
     consent: false,
   });
-  const [image, setImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string>('');
+  const [images, setImages] = useState<File[]>([]);
+  const [fileErrors, setFileErrors] = useState<FileValidationError[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
-
-  useEffect(() => {
-    if (image) {
-      const preview = URL.createObjectURL(image);
-      setImagePreview(preview);
-      return () => URL.revokeObjectURL(preview);
-    }
-  }, [image]);
 
   const handleGetLocation = () => {
     setGettingLocation(true);
@@ -48,7 +46,7 @@ export const FossilForm: React.FC = () => {
           });
           setGettingLocation(false);
         },
-        (err) => {
+        () => {
           setError('No se pudo obtener la ubicación. Por favor, ingrésela manualmente.');
           setGettingLocation(false);
         }
@@ -59,25 +57,31 @@ export const FossilForm: React.FC = () => {
     }
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const validation = validateFile(file);
-      if (!validation.valid) {
-        setError(validation.error || '');
-        return;
-      }
-      setImage(file);
-      setError('');
-    }
+  const handleImagesChange = (files: File[]) => {
+    setImages(files);
+    // Re-validate to surface per-file errors after add/remove
+    const { errors } = validateFiles(files);
+    setFileErrors(errors);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (!image) {
-      setError('Debe subir una imagen del fósil');
+    if (images.length === 0) {
+      setError('Debe subir al menos una imagen del fósil');
+      return;
+    }
+
+    // Validación final antes de submit (defensa en profundidad)
+    const { valid, errors } = validateFiles(images);
+    if (errors.length > 0 || valid.length === 0) {
+      setFileErrors(errors);
+      setError('Revisá las imágenes seleccionadas antes de enviar');
+      return;
+    }
+    if (valid.length > MAX_FOSSIL_IMAGES) {
+      setError(`Máximo ${MAX_FOSSIL_IMAGES} imágenes por fósil`);
       return;
     }
 
@@ -96,11 +100,12 @@ export const FossilForm: React.FC = () => {
     try {
       const formDataToSend = new FormData();
       Object.entries(formData).forEach(([key, value]) => {
-        if (key !== 'image' && value !== undefined) {
+        if (key !== 'images' && value !== undefined) {
           formDataToSend.append(key, String(value));
         }
       });
-      formDataToSend.append('image', image);
+      // Multi-image: append each file under the same field name `images`.
+      valid.forEach((file) => formDataToSend.append('images', file));
 
       await fossilService.createFossil(formDataToSend);
       navigate('/fossils/my');
@@ -110,6 +115,11 @@ export const FossilForm: React.FC = () => {
       setLoading(false);
     }
   };
+
+  const submitDisabled = useMemo(
+    () => loading || images.length === 0,
+    [loading, images.length]
+  );
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -321,37 +331,16 @@ export const FossilForm: React.FC = () => {
             </div>
           </section>
 
-          {/* Imagen */}
+          {/* Imágenes */}
           <section>
-            <h2 className="text-lg font-semibold text-earth-500 mb-4">Imagen del Fósil</h2>
-            <div className="space-y-4">
-              <div className="border-2 border-dashed border-stone-300 rounded-lg p-6 text-center">
-                <input
-                  type="file"
-                  id="image"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  onChange={handleImageChange}
-                  className="hidden"
-                />
-                <label
-                  htmlFor="image"
-                  className="cursor-pointer flex flex-col items-center space-y-2"
-                >
-                  <Camera className="w-12 h-12 text-stone-400" />
-                  <span className="text-stone-600">Click para subir imagen</span>
-                  <span className="text-xs text-stone-400">JPEG, PNG o WebP (max 5MB)</span>
-                </label>
-              </div>
-              {imagePreview && (
-                <div className="mt-4">
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="max-w-full h-auto rounded-lg shadow-md"
-                  />
-                </div>
-              )}
-            </div>
+            <h2 className="text-lg font-semibold text-earth-500 mb-4">
+              Imágenes del Fósil <span className="text-sm font-normal text-stone-500">(hasta {MAX_FOSSIL_IMAGES})</span>
+            </h2>
+            <DropZone
+              images={images}
+              onChange={handleImagesChange}
+              errors={fileErrors}
+            />
           </section>
 
           {/* Comentarios */}
@@ -386,8 +375,8 @@ export const FossilForm: React.FC = () => {
 
           <button
             type="submit"
-            className="btn-primary w-full"
-            disabled={loading}
+            className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={submitDisabled}
           >
             {loading ? 'Registrando...' : 'Registrar Fósil'}
           </button>

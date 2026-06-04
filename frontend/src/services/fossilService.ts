@@ -1,5 +1,5 @@
 import api from './api';
-import { FossilRecord, FossilFormData, PaginatedResponse } from '../types';
+import { FossilRecord, PaginatedResponse } from '../types';
 
 export const fossilService = {
   /**
