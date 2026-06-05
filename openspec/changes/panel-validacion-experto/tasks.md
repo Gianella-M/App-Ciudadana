@@ -29,9 +29,9 @@ Chain strategy: stacked-to-main
 - [x] 2.3 `expert.controller.ts`: `AuthRequest` typing, pass `req.userId` as `expertId`, read `comment` (not `observations`), `400` on missing reject comment; `tsc --noEmit` clean
 
 ## Phase 3: Backend New Endpoints (WU3)
-- [ ] 3.1 Add `getStats` (Promise.all of 3 `fossilRecord.count`) and `editFossil` (gated on `status === 'PENDIENTE'`) in `expert.controller.ts`
-- [ ] 3.2 Wire `GET /stats` and `PUT /fossils/:id` in `expert.routes.ts` under EXPERTO/SUPER_ADMIN
-- [ ] 3.3 `tsc --noEmit` clean; curl `/api/experts/stats` returns `{ pending, approved, rejected }`
+- [x] 3.1 Add `getStats` (Promise.all of 3 `fossilRecord.count`) and `editFossil` (gated on `status === 'PENDIENTE'`) in `expert.controller.ts`
+- [x] 3.2 Wire `GET /stats` and `PUT /fossils/:id` in `expert.routes.ts` under EXPERTO/SUPER_ADMIN
+- [x] 3.3 `tsc --noEmit` clean; curl `/api/experts/stats` returns `{ pending, approved, rejected }`
 
 ## Phase 4: Frontend Dashboard + Card (WU4)
 - [ ] 4.1 `ExpertDashboard.tsx`: `fossilService.getFossils()` → `expertService.getPendingFossils()` + `getStats()`; stats bound to `getStats()` (no client `.filter()`)

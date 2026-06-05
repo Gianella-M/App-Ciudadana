@@ -262,3 +262,148 @@ export const getPendingFossils = async () => {
     },
   });
 };
+
+// =====================================================================
+// WU3: stats endpoint + expert edit endpoint — pure helpers + service
+// =====================================================================
+
+/**
+ * Shape of the JSON response for GET /api/experts/stats.
+ * Spec: design.md → Data Flow: Dashboard Stats (R5).
+ */
+export interface StatsResponse {
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+/**
+ * Build the stats response object from three counts.
+ * Pure — no side effects, no mocks needed.
+ *
+ * The field ORDER is part of the contract (pending first, then
+ * approved, then rejected) because the dashboard renders the cards
+ * in that order. Adding or reordering fields here is a breaking
+ * change for the frontend.
+ */
+export function buildStatsResponse(
+  pending: number,
+  approved: number,
+  rejected: number,
+): StatsResponse {
+  return { pending, approved, rejected };
+}
+
+/**
+ * Server-side counts of fossils in each approval status.
+ * Uses Promise.all so the three count queries run in parallel
+ * (the alternative would be 3 sequential round-trips).
+ *
+ * The WU2 design rejected client-side `.filter()` on a paginated
+ * batch because it gives wrong numbers when the total exceeds
+ * pageSize. This is the source of truth.
+ */
+export const getStats = async (): Promise<StatsResponse> => {
+  const [pending, approved, rejected] = await Promise.all([
+    prisma.fossilRecord.count({ where: { status: ApprovalStatus.PENDIENTE } }),
+    prisma.fossilRecord.count({ where: { status: ApprovalStatus.APROBADO } }),
+    prisma.fossilRecord.count({ where: { status: ApprovalStatus.RECHAZADO } }),
+  ]);
+  return buildStatsResponse(pending, approved, rejected);
+};
+
+/**
+ * The 7 fields the expert is allowed to edit on a PENDIENTE fossil.
+ * Source of truth: spec.md → Requirement: Expert Can Edit Fossil Data.
+ * Centralized as a `const` so the controller, the service, and the
+ * tests can all reference the same list.
+ */
+export const EDITABLE_FOSSIL_FIELDS = [
+  'title',
+  'description',
+  'fossilType',
+  'era',
+  'buildingRelation',
+  'latitude',
+  'longitude',
+] as const;
+
+export type EditableFossilField = (typeof EDITABLE_FOSSIL_FIELDS)[number];
+export type EditableFossilData = Partial<{
+  [K in EditableFossilField]: unknown;
+}>;
+
+/**
+ * Whitelist the editable fields from a request body.
+ *
+ * Why: a client could try to rewrite `status`, `userId`, or any
+ * other read-only field by passing it in the body. The Prisma
+ * update call would happily persist them. This helper is the
+ * single guard point.
+ *
+ * Pure — defensive against null/undefined/non-object input.
+ */
+export function extractEditableFields(body: unknown): EditableFossilData {
+  if (!body || typeof body !== 'object') return {};
+  const result: Record<string, unknown> = {};
+  for (const field of EDITABLE_FOSSIL_FIELDS) {
+    if (field in (body as Record<string, unknown>)) {
+      result[field] = (body as Record<string, unknown>)[field];
+    }
+  }
+  return result as EditableFossilData;
+}
+
+/**
+ * Throws when a fossil's status is not PENDIENTE.
+ *
+ * Spec: design.md → Data Flow: Expert Edit (R9) — the fossil MUST
+ * remain in PENDIENTE status after editing. Edits on APROBADO or
+ * RECHAZADO fossils are rejected because the validation has already
+ * been recorded (and possibly acted upon).
+ *
+ * Pure — no side effects, no mocks needed.
+ */
+export function assertFossilEditable(
+  status: ApprovalStatus,
+): asserts status is typeof ApprovalStatus.PENDIENTE {
+  if (status !== ApprovalStatus.PENDIENTE) {
+    throw new Error('Solo se pueden editar fósiles en estado PENDIENTE');
+  }
+}
+
+/**
+ * Update a PENDIENTE fossil's editable fields. Throws when:
+ *   - the fossil does not exist → Error('Fósil no encontrado')
+ *   - the fossil is not PENDIENTE → Error('Solo se pueden editar ...')
+ *
+ * The status field is NEVER written — only the fields passed in `data`,
+ * which the caller is expected to have whitelisted via
+ * `extractEditableFields`. The data parameter is typed as `any` to match
+ * the existing `updateFossil` pattern; the whitelist is enforced upstream
+ * and verified by `tests/expert-controller-edit.test.ts` ("strips
+ * non-editable fields").
+ */
+export const updateFossilByExpert = async (
+  id: string,
+  data: EditableFossilData,
+) => {
+  const fossil = await prisma.fossilRecord.findUnique({ where: { id } });
+  if (!fossil) {
+    throw new Error('Fósil no encontrado');
+  }
+  assertFossilEditable(fossil.status);
+  return await prisma.fossilRecord.update({
+    where: { id },
+    data: data as any,
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+    },
+  });
+};
