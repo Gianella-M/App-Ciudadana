@@ -44,6 +44,14 @@ export const CitizenDashboard: React.FC = () => {
 
   const recentFossils = myFossils.slice(0, 3);
 
+  const capitalizeName = (name: string | undefined) => {
+    if (!name) return '';
+    return name
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ');
+  };
+
   return (
     <div className="space-y-8">
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-earth-800 via-earth-700 to-stone-800 p-8 md:p-12 shadow-2xl">
@@ -61,7 +69,7 @@ export const CitizenDashboard: React.FC = () => {
                 Ciencia Ciudadana
               </p>
               <h1 className="text-3xl md:text-5xl font-bold text-white leading-tight">
-                Bienvenido, <span className="text-nature-300">{user?.name}</span>
+                Bienvenido, <span className="text-nature-300">{capitalizeName(user?.name)}</span>
               </h1>
               <p className="text-earth-100/80 max-w-lg text-base md:text-lg leading-relaxed">
                 Tu contribución ayuda a preservar el patrimonio geológico de la ciudad. 
