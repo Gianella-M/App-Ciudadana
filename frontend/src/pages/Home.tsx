@@ -48,7 +48,7 @@ export const Home: React.FC = () => {
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-earth-500/10 rounded-full blur-3xl" />
         
         <div className="relative container mx-auto px-4 text-center">
-          <div className="max-w-4xl mx-auto space-y-8">
+          <div className="max-w-4xl mx-auto space-y-8 pt-8">
             {/* Badge */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-earth-100 text-sm font-medium">
               <Microscope className="w-4 h-4" />
