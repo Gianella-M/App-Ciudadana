@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext';
 import { MainLayout } from './layouts/MainLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { Home } from './pages/Home';
+import { HomeRedirect } from './components/HomeRedirect';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { FossilForm } from './pages/FossilForm';
@@ -23,7 +23,7 @@ function App() {
       <Router>
         <div className="min-h-screen flex flex-col bg-fossil-100">
           <Routes>
-            <Route path="/" element={<MainLayout fullWidth><Home /></MainLayout>} />
+            <Route path="/" element={<MainLayout fullWidth><HomeRedirect /></MainLayout>} />
             <Route path="/login" element={<MainLayout fullWidth><Login /></MainLayout>} />
             <Route path="/register" element={<MainLayout fullWidth><Register /></MainLayout>} />
             <Route path="/map" element={<MainLayout><MapView /></MainLayout>} />
