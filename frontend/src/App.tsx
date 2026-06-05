@@ -24,8 +24,8 @@ function App() {
         <div className="min-h-screen flex flex-col bg-fossil-100">
           <Routes>
             <Route path="/" element={<MainLayout fullWidth><Home /></MainLayout>} />
-            <Route path="/login" element={<MainLayout><Login /></MainLayout>} />
-            <Route path="/register" element={<MainLayout><Register /></MainLayout>} />
+            <Route path="/login" element={<MainLayout fullWidth><Login /></MainLayout>} />
+            <Route path="/register" element={<MainLayout fullWidth><Register /></MainLayout>} />
             <Route path="/map" element={<MainLayout><MapView /></MainLayout>} />
             <Route path="/fossils" element={<MainLayout><Fossils /></MainLayout>} />
             <Route path="/fossils/:id" element={<MainLayout><FossilDetail /></MainLayout>} />

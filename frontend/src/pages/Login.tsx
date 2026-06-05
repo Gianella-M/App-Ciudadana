@@ -62,11 +62,11 @@ export const Login: React.FC = () => {
       <div className="relative z-10 w-full max-w-md px-4">
         {/* Logo and title */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-white/10 backdrop-blur-sm rounded-3xl border border-white/20 mb-6">
+          <div className="inline-flex items-center justify-center w-24 h-24 bg-white rounded-3xl shadow-2xl mb-6">
             <img 
               src="/logo-fondo-blanco.webp" 
               alt="Fósiles Urbanos" 
-              className="h-14 w-auto object-contain"
+              className="h-20 w-20 object-contain rounded-2xl"
             />
           </div>
           <h1 className="text-3xl font-bold text-white mb-2">
@@ -78,7 +78,7 @@ export const Login: React.FC = () => {
         </div>
 
         {/* Login card */}
-        <div className="bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl p-8">
+        <div className="bg-white rounded-2xl shadow-2xl p-8">
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-6 flex items-center space-x-2">
               <AlertCircle className="w-5 h-5 flex-shrink-0" />
