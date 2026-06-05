@@ -213,34 +213,6 @@ export const FossilForm: React.FC = () => {
                   <span>{gettingLocation ? 'Obteniendo...' : 'Usar mi ubicación'}</span>
                 </button>
               </div>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-stone-700 mb-1">
-                    Latitud *
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    className="input-field"
-                    value={formData.latitude}
-                    onChange={(e) => setFormData({ ...formData, latitude: parseFloat(e.target.value) })}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-stone-700 mb-1">
-                    Longitud *
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    className="input-field"
-                    value={formData.longitude}
-                    onChange={(e) => setFormData({ ...formData, longitude: parseFloat(e.target.value) })}
-                    required
-                  />
-                </div>
-              </div>
               <LocationMap
                 latitude={formData.latitude ?? -27.4692}
                 longitude={formData.longitude ?? -58.8306}
