@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { Map, Home, LayoutDashboard, Plus, Menu, X } from 'lucide-react';
+import { Home, LayoutDashboard, Plus, Menu, X } from 'lucide-react';
 import { UserDropdown } from './UserDropdown';
 
 export const Navbar: React.FC = () => {
@@ -25,12 +25,6 @@ export const Navbar: React.FC = () => {
             <div className="hidden lg:flex items-center space-x-1">
               <NavLink to="/" icon={<Home className="w-4 h-4" />}>
                 Inicio
-              </NavLink>
-              <NavLink to="/map" icon={<Map className="w-4 h-4" />}>
-                Mapa
-              </NavLink>
-              <NavLink to="/fossils" icon={<Map className="w-4 h-4" />}>
-                Hallazgos
               </NavLink>
               
               {isAuthenticated && (
@@ -95,12 +89,6 @@ export const Navbar: React.FC = () => {
             <div className="flex flex-col space-y-2">
               <MobileNavLink to="/" onClick={() => setMobileMenuOpen(false)}>
                 Inicio
-              </MobileNavLink>
-              <MobileNavLink to="/map" onClick={() => setMobileMenuOpen(false)}>
-                Mapa
-              </MobileNavLink>
-              <MobileNavLink to="/fossils" onClick={() => setMobileMenuOpen(false)}>
-                Hallazgos
               </MobileNavLink>
               
               {isAuthenticated ? (
