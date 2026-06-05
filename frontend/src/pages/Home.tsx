@@ -97,13 +97,13 @@ export const Home: React.FC = () => {
       </section>
 
       {/* Stats Section - Animated counters */}
-      <section className="py-16 md:py-24 bg-stone-50" ref={statsRef}>
+      <section className="py-16 md:py-24 bg-[#EDE8DF]" ref={statsRef}>
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {stats.map((stat) => (
               <div 
                 key={stat.title} 
-                className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white to-stone-100 p-8 shadow-lg hover:shadow-xl transition-shadow group"
+                className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FDF9F3] to-[#F0EBE3] p-8 shadow-lg hover:shadow-xl transition-shadow group"
               >
                 <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${stat.color} opacity-10 rounded-full -mr-16 -mt-16`} />
                 <div className="relative z-10">
@@ -122,7 +122,7 @@ export const Home: React.FC = () => {
       </section>
 
       {/* Features Section - Step by step */}
-      <section className="py-16 md:py-24">
+      <section className="py-16 md:py-24 bg-[#F5F0E8]">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <p className="text-nature-600 font-semibold tracking-wider uppercase text-sm mb-3">
@@ -214,7 +214,7 @@ export const Home: React.FC = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 md:py-24">
+      <section className="py-16 md:py-24 bg-[#EDE8DF]">
         <div className="container mx-auto px-4">
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-nature-600 via-nature-700 to-earth-700 p-8 md:p-16 text-white text-center">
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32" />
@@ -292,7 +292,7 @@ const FeatureCard: React.FC<FeatureCardProps> = ({ icon: Icon, title, descriptio
           <div className={`w-20 h-20 bg-gradient-to-br ${gradient} rounded-2xl flex items-center justify-center mx-auto shadow-lg group-hover:scale-110 transition-transform duration-300`}>
             <Icon className="w-10 h-10 text-white" />
           </div>
-          <div className="absolute -top-3 -right-3 w-10 h-10 bg-white rounded-full flex items-center justify-center font-bold text-lg shadow-md border-2 border-stone-100 text-earth-700">
+          <div className="absolute -top-3 -right-3 w-10 h-10 bg-[#FDF9F3] rounded-full flex items-center justify-center font-bold text-lg shadow-md border-2 border-[#E8E3DB] text-earth-700">
             {step}
           </div>
         </div>

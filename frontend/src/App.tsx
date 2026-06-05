@@ -21,7 +21,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <div className="min-h-screen flex flex-col bg-stone-50">
+        <div className="min-h-screen flex flex-col bg-[#F5F0E8]">
           <Routes>
             <Route path="/" element={<MainLayout><Home /></MainLayout>} />
             <Route path="/login" element={<MainLayout><Login /></MainLayout>} />
