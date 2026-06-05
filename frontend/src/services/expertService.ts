@@ -18,8 +18,11 @@ import { FossilRecord } from '../types';
  */
 export const expertService = {
   async getPendingFossils(): Promise<FossilRecord[]> {
-    const response = await api.get<FossilRecord[]>('/experts/pending');
-    return response.data;
+    const response = await api.get<{
+      success: boolean;
+      data: FossilRecord[];
+    }>('/experts/pending');
+    return response.data.data;
   },
 
   async getStats(): Promise<{ pending: number; approved: number; rejected: number }> {
@@ -39,29 +42,29 @@ export const expertService = {
   },
 
   async approveFossil(id: string, comment?: string): Promise<FossilRecord> {
-    const response = await api.put<FossilRecord>(
-      `/experts/fossils/${id}/approve`,
-      { comment },
-    );
-    return response.data;
+    const response = await api.put<{
+      success: boolean;
+      data: FossilRecord;
+    }>(`/experts/fossils/${id}/approve`, { comment });
+    return response.data.data;
   },
 
   async rejectFossil(id: string, comment: string): Promise<FossilRecord> {
-    const response = await api.put<FossilRecord>(
-      `/experts/fossils/${id}/reject`,
-      { comment },
-    );
-    return response.data;
+    const response = await api.put<{
+      success: boolean;
+      data: FossilRecord;
+    }>(`/experts/fossils/${id}/reject`, { comment });
+    return response.data.data;
   },
 
   async editFossil(
     id: string,
     data: Partial<FossilRecord>,
   ): Promise<FossilRecord> {
-    const response = await api.put<FossilRecord>(
-      `/experts/fossils/${id}`,
-      data,
-    );
-    return response.data;
+    const response = await api.put<{
+      success: boolean;
+      data: FossilRecord;
+    }>(`/experts/fossils/${id}`, data);
+    return response.data.data;
   },
 };
