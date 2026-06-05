@@ -1,0 +1,99 @@
+# openspec/config.yaml
+schema: spec-driven
+
+project: App-Ciudadana
+description: "Fósiles Urbanos Corrientes — plataforma de ciencia ciudadana para registro y validación de fósiles urbanos"
+
+context: |
+  Tech stack:
+    - Backend: Node.js + Express + TypeScript + Prisma ORM + PostgreSQL + Multer
+    - Frontend: React 18 + TypeScript + Vite 5 + TailwindCSS 3 + React Router 6 + Zustand + Leaflet
+    - PWA enabled (vite-plugin-pwa)
+  Architecture:
+    - Backend: MVC-ish pattern (routes/controllers/services/middlewares)
+    - Frontend: Pages + Components + Context + Services, path alias @/ → src/
+    - Auth: JWT with bcrypt, role-based (CIUDADANO, OPERADOR, EXPERTO, SUPER_ADMIN)
+    - Data model: FossilRecord (with geolocation, images, expert validations)
+  Testing: No test runner installed in either frontend or backend
+  Style: Geological/nature-inspired palette (stone, earth, nature, fossil, geology, amber)
+    - TailwindCSS custom theme, Inter font, soft/medium/large shadows
+    - Backend: CommonJS modules, strict TypeScript
+    - Frontend: ESM modules, strict TypeScript with noUnusedLocals + noUnusedParameters
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+  design:
+    - Include sequence diagrams for complex flows
+    - Document architecture decisions with rationale
+  tasks:
+    - Group by phase, use hierarchical numbering
+    - Keep tasks completable in one session
+  apply:
+    - Follow existing code patterns
+    tdd: false
+    test_command: ""
+  verify:
+    test_command: ""
+    build_command: "npm run build"
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas
+
+testing:
+  strict_tdd: false
+
+  backend:
+    test_runner:
+      command: ""
+      framework: ""
+      available: false
+    linter:
+      available: false
+      command: ""
+    type_checker:
+      available: true
+      command: "npx tsc --noEmit"
+    formatter:
+      available: false
+      command: ""
+
+  frontend:
+    test_runner:
+      command: ""
+      framework: ""
+      available: false
+    linter:
+      available: true
+      command: "npm run lint"  # eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0
+    type_checker:
+      available: true
+      command: "npx tsc --noEmit"
+    formatter:
+      available: false
+      command: ""
+
+  coverage:
+    available: false
+    command: ""
+
+  layers:
+    unit:
+      available: false
+      tool: ""
+    integration:
+      available: false
+      tool: ""
+    e2e:
+      available: false
+      tool: ""
+
+conventions:
+  gitignore:
+    - node_modules/, coverage/, dist/, build/, .env, uploads/, prisma/migrations/
+  env_template: .env.example  # DATABASE_URL, JWT_SECRET, PORT, CORS_ORIGIN, VITE_API_URL, VITE_MAP_TILE_LAYER
+  frontend_alias: "@/ → src/*"
+  skill_registry: .atl/skill-registry.md
