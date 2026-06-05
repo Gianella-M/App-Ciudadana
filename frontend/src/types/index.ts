@@ -50,6 +50,17 @@ export interface FossilImage {
   createdAt: string;
 }
 
+export type Era = 'PRECAMBRICO' | 'PALEOZOICO' | 'MESOZOICO' | 'CENOZOICO';
+
+export interface Validation {
+  id: string;
+  fossilId: string;
+  expertId: string;
+  status: ApprovalStatus;
+  comment?: string | null;
+  validatedAt: string;
+}
+
 export interface FossilRecord {
   id: string;
   userId: string;
@@ -63,13 +74,14 @@ export interface FossilRecord {
   address: string;
   buildingRelation: BuildingRelation;
   fossilType: FossilType;
+  era?: Era;
   internetConsultation: boolean;
   materialType: MaterialType;
   images: FossilImage[];
   comments?: string;
   consent: boolean;
   status: ApprovalStatus;
-  expertObservations?: string;
+  validations?: Validation[];
   createdAt: string;
   updatedAt: string;
 }

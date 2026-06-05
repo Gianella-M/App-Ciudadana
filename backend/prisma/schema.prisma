@@ -66,6 +66,13 @@ enum BuildingRelation {
   OTRO
 }
 
+enum Era {
+  PRECAMBRICO
+  PALEOZOICO
+  MESOZOICO
+  CENOZOICO
+}
+
 //
 // MODELS
 //
@@ -111,6 +118,11 @@ model FossilRecord {
 
   fossilType        FossilType
   materialType      MaterialType
+
+  //
+  // ERA GEOLOGICA
+  //
+  era               Era?
 
   //
   // GEOLOCALIZACION
