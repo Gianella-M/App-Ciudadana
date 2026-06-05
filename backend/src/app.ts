@@ -11,7 +11,11 @@ import path from 'path';
 const app = express();
 
 // Middlewares
-app.use(cors({ origin: config.corsOrigin }));
+app.use(cors({
+  origin: config.corsOrigin,
+  credentials: true,
+  allowedHeaders: ['Authorization', 'Content-Type'],
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
