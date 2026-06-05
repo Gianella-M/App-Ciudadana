@@ -37,7 +37,7 @@ export type MaterialType = 'CALIZA' | 'ARCILLA' | 'SILICE' | 'HUESO' | 'MADERA' 
 
 export type PlaceType = 'EDIFICIO' | 'PARQUE' | 'CALLE' | 'PLAZA' | 'CONSTRUCCION' | 'OTRO';
 
-export type AgeRange = "AGE_18_25" | "AGE_26_35" | "AGE_36_45" | "AGE_46_55" | "AGE_56_65" | "AGE_65_PLUS";
+export type AgeRange = "UNDER_18" | "AGE_18_30" | "AGE_31_50" | "AGE_51_PLUS";
 
 export type BuildingRelation = 'PROPIETARIO' | 'INQUILINO' | 'VECINO' | 'TRANSEUNTE' | 'OTRO';
 

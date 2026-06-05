@@ -231,7 +231,14 @@ export const FossilDetail: React.FC = () => {
           </div>
           <div>
             <p className="text-sm text-stone-500">Rango de Edad</p>
-            <p className="font-medium text-stone-800">{fossil.ageRange}</p>
+            <p className="font-medium text-stone-800">
+              {{
+                UNDER_18: 'Menos de 18 años',
+                AGE_18_30: '18 - 30 años',
+                AGE_31_50: '31 - 50 años',
+                AGE_51_PLUS: 'Más de 50 años',
+              }[fossil.ageRange]}
+            </p>
           </div>
           <div>
             <p className="text-sm text-stone-500">Consulta en Internet</p>

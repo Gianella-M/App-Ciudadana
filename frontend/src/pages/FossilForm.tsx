@@ -19,7 +19,7 @@ export const FossilForm: React.FC = () => {
   const [formData, setFormData] = useState<Partial<FossilFormData>>({
     title: '',
     description: '',
-    ageRange: 'AGE_26_35',
+    ageRange: 'AGE_18_30',
     placeType: 'EDIFICIO',
     latitude: -27.4692, // Corrientes default
     longitude: -58.8306,
@@ -249,12 +249,10 @@ export const FossilForm: React.FC = () => {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
                 >
                   <option value="">Seleccionar rango de edad</option>
-                  <option value="AGE_18_25">18-25</option>
-                  <option value="AGE_26_35">26-35</option>
-                  <option value="AGE_36_45">36-45</option>
-                  <option value="AGE_46_55">46-55</option>
-                  <option value="AGE_56_65">56-65</option>
-                  <option value="AGE_65_PLUS">65+</option>
+                  <option value="UNDER_18">Menos de 18 años</option>
+                  <option value="AGE_18_30">18 - 30 años</option>
+                  <option value="AGE_31_50">31 - 50 años</option>
+                  <option value="AGE_51_PLUS">Más de 50 años</option>
                 </select>
               </div>
             </div>
