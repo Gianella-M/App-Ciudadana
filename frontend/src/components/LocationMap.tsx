@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import { DivIcon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -15,6 +15,14 @@ const MapClickHandler: React.FC<{ onClick: (lat: number, lng: number) => void }>
       onClick(e.latlng.lat, e.latlng.lng);
     },
   });
+  return null;
+};
+
+const MapUpdater: React.FC<{ center: [number, number] }> = ({ center }) => {
+  const map = useMap();
+  useEffect(() => {
+    map.setView(center, map.getZoom());
+  }, [center, map]);
   return null;
 };
 
@@ -71,6 +79,7 @@ export const LocationMap: React.FC<LocationMapProps> = React.memo(
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           />
           <MapClickHandler onClick={handleMapClick} />
+          <MapUpdater center={position} />
           <Marker
             position={position}
             draggable={true}
