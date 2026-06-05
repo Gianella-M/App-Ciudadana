@@ -61,8 +61,7 @@ export const CitizenDashboard: React.FC = () => {
                 Ciencia Ciudadana
               </p>
               <h1 className="text-3xl md:text-5xl font-bold text-white leading-tight">
-                Bienvenido de nuevo,
-                <span className="block text-nature-300 mt-1">{user?.name}</span>
+                Bienvenido, <span className="text-nature-300">{user?.name}</span>
               </h1>
               <p className="text-earth-100/80 max-w-lg text-base md:text-lg leading-relaxed">
                 Tu contribución ayuda a preservar el patrimonio geológico de la ciudad. 
