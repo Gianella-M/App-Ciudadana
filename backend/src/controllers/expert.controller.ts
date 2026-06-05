@@ -29,6 +29,16 @@ export const getPendingFossils = async (req: AuthRequest, res: Response) => {
   }
 };
 
+export const getFossilById = async (req: AuthRequest, res: Response) => {
+  try {
+    const fossil = await fossilService.getFossilById(req.params.id);
+    res.json({ success: true, data: fossil });
+  } catch (error: any) {
+    const status = isNotFoundError(error) ? 404 : 400;
+    res.status(status).json({ success: false, message: error.message });
+  }
+};
+
 function isNotFoundError(error: any): boolean {
   const msg = error?.message ?? '';
   return (

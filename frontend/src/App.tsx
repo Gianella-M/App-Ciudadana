@@ -13,6 +13,7 @@ import { FossilDetail } from './pages/FossilDetail';
 import { Profile } from './pages/Profile';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ExpertDashboard } from './pages/ExpertDashboard';
+import { ExpertFossilEdit } from './pages/ExpertFossilEdit';
 import { OperatorDashboard } from './pages/OperatorDashboard';
 import { CitizenDashboard } from './pages/CitizenDashboard';
 
@@ -55,7 +56,16 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            
+
+            <Route
+              path="/dashboard/expert/fossils/:id/edit"
+              element={
+                <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'EXPERTO']}>
+                  <MainLayout><ExpertFossilEdit /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+
             <Route
               path="/dashboard/operator"
               element={

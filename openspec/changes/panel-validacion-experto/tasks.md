@@ -41,9 +41,9 @@ Chain strategy: stacked-to-main
 - [x] 4.5 `tsc --noEmit` + `npm run lint` in `frontend/` clean
 
 ## Phase 5: Frontend Edit Page (WU5)
-- [ ] 5.1 Create `frontend/src/pages/ExpertFossilEdit.tsx`: form (`title`, `description`, `fossilType`, `era`, `buildingRelation`, `latitude`, `longitude`) + photo gallery; pre-fill from `getFossilById(id)`; on submit call `editFossil`; navigate to `/dashboard/expert`
-- [ ] 5.2 Add route `/dashboard/expert/fossils/:id/edit` in `App.tsx` (EXPERTO/SUPER_ADMIN); add `getFossilById` to `expertService.ts`
-- [ ] 5.3 `tsc --noEmit` + `npm run lint` + `npm run build` in `frontend/` all green
+- [x] 5.1 Create `frontend/src/pages/ExpertFossilEdit.tsx`: form (`title`, `description`, `fossilType`, `era`, `buildingRelation`, `latitude`, `longitude`) + photo gallery; pre-fill from `getFossilById(id)`; on submit call `editFossil`; navigate to `/dashboard/expert`
+- [x] 5.2 Add route `/dashboard/expert/fossils/:id/edit` in `App.tsx` (EXPERTO/SUPER_ADMIN); add `getFossilById` to `expertService.ts`
+- [x] 5.3 `tsc --noEmit` + `npm run lint` + `npm run build` in `frontend/` all green
 
 ## Phase 6: Final Verification
 - [ ] 6.1 `tsc --noEmit` clean in `backend/` and `frontend/`; `npm run lint` + `npm run build` green in `frontend/`

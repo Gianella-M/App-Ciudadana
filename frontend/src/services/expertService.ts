@@ -12,6 +12,9 @@ import { FossilRecord } from '../types';
  *     plain `{ pending, approved, rejected }` object.
  *   - Added `editFossil(id, data)` — the WU5 edit page uses this to
  *     PUT updated field values to `/experts/fossils/:id`.
+ *   - Added `getFossilById(id)` (WU5) — fetches a single fossil so the
+ *     dedicated edit page can pre-fill the form. Unwraps the standard
+ *     `{ success, data }` envelope to a plain `FossilRecord`.
  */
 export const expertService = {
   async getPendingFossils(): Promise<FossilRecord[]> {
@@ -24,6 +27,14 @@ export const expertService = {
       success: boolean;
       data: { pending: number; approved: number; rejected: number };
     }>('/experts/stats');
+    return response.data.data;
+  },
+
+  async getFossilById(id: string): Promise<FossilRecord> {
+    const response = await api.get<{
+      success: boolean;
+      data: FossilRecord;
+    }>(`/experts/fossils/${id}`);
     return response.data.data;
   },
 
