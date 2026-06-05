@@ -7,6 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { Eye, MapPin, Filter } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import 'leaflet/dist/leaflet.css';
+import { getImageUrl } from '../utils/imageUtils';
 
 // Custom marker icons based on status
 const createCustomIcon = (color: string) => {
@@ -241,7 +242,7 @@ export const MapView: React.FC = () => {
                     </div>
                     {popupImage && (
                       <img
-                        src={`${import.meta.env.VITE_API_URL}/uploads/${popupImage.imagePath}`}
+                        src={getImageUrl(popupImage.imagePath)}
                         alt={fossil.title}
                         className="rounded-lg mb-3 w-full h-auto"
                         style={{ maxHeight: '120px', objectFit: 'cover' }}

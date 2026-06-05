@@ -9,6 +9,7 @@ import {
   FossilType,
 } from '../types';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
+import { getImageUrl } from '../utils/imageUtils';
 
 /**
  * WU5 — Expert fossil edit page.
@@ -256,9 +257,9 @@ export const ExpertFossilEdit: React.FC = () => {
             <ImageIcon className="w-5 h-5" />
             <span>Fotografía</span>
           </h2>
-          {fossil.imagePath ? (
+          {fossil.images && fossil.images.length > 0 ? (
             <img
-              src={`${import.meta.env.VITE_API_URL}/uploads/${fossil.imagePath}`}
+              src={getImageUrl(fossil.images[0].imagePath)}
               alt={fossil.fossilType}
               className="w-full h-72 object-cover rounded-xl"
             />

@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, MapPin, Calendar, User as UserIcon } from 'lucide-react';
 import { FossilRecord, ApprovalStatus } from '../types';
+import { getImageUrl } from '../utils/imageUtils';
 
 interface FossilCardProps {
   fossil: FossilRecord;
@@ -53,7 +54,7 @@ export const FossilCard: React.FC<FossilCardProps> = ({
       <div className="relative">
         {primaryImage && (
           <img
-            src={`${import.meta.env.VITE_API_URL}/uploads/${primaryImage.imagePath}`}
+            src={getImageUrl(primaryImage.imagePath)}
             alt={fossil.title}
             className="w-full h-48 object-cover rounded-t-xl group-hover:scale-105 transition-transform duration-300"
           />

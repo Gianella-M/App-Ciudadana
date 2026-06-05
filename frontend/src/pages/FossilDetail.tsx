@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
 import { FossilRecord } from '../types';
 import { MapPin, Calendar, User, FileText, CheckCircle, XCircle, Clock, ArrowLeft, Map as MapIcon, ChevronLeft, ChevronRight, ImageIcon } from 'lucide-react';
+import { getImageUrl } from '../utils/imageUtils';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { DivIcon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -311,7 +312,7 @@ const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, title }) => {
         onKeyDown={onKeyDown}
       >
         <img
-          src={`${import.meta.env.VITE_API_URL}/uploads/${current.imagePath}`}
+          src={getImageUrl(current.imagePath)}
           alt={`${title} - imagen ${index + 1}`}
           className="rounded-lg w-full max-h-96 object-cover"
         />
