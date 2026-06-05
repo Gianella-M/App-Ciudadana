@@ -66,7 +66,7 @@ export const Home: React.FC = () => {
             </p>
             
             {!isAuthenticated ? (
-              <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4 pb-8">
                 <Link to="/register" className="group inline-flex items-center gap-2 px-8 py-4 bg-nature-500 hover:bg-nature-600 text-white rounded-2xl font-semibold text-lg transition-all hover:shadow-lg hover:shadow-nature-500/25">
                   Comenzar Ahora
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -76,7 +76,7 @@ export const Home: React.FC = () => {
                 </Link>
               </div>
             ) : (
-              <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4 pb-8">
                 <Link to="/fossil-form" className="group inline-flex items-center gap-2 px-8 py-4 bg-nature-500 hover:bg-nature-600 text-white rounded-2xl font-semibold text-lg transition-all hover:shadow-lg hover:shadow-nature-500/25">
                   Registrar Hallazgo
                   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
