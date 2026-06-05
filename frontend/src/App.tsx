@@ -23,7 +23,7 @@ function App() {
       <Router>
         <div className="min-h-screen flex flex-col bg-fossil-100">
           <Routes>
-            <Route path="/" element={<MainLayout><Home /></MainLayout>} />
+            <Route path="/" element={<MainLayout fullWidth><Home /></MainLayout>} />
             <Route path="/login" element={<MainLayout><Login /></MainLayout>} />
             <Route path="/register" element={<MainLayout><Register /></MainLayout>} />
             <Route path="/map" element={<MainLayout><MapView /></MainLayout>} />
