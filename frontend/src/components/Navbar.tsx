@@ -23,7 +23,7 @@ export const Navbar: React.FC = () => {
             </Link>
             
             <div className="hidden lg:flex items-center space-x-1">
-              {(!isAuthenticated || user?.role !== 'CIUDADANO') && (
+              {(!isAuthenticated || (user?.role !== 'CIUDADANO' && user?.role !== 'EXPERTO')) && (
                 <NavLink to="/" icon={<Home className="w-4 h-4" />}>
                   Inicio
                 </NavLink>
@@ -89,7 +89,7 @@ export const Navbar: React.FC = () => {
         {mobileMenuOpen && (
           <div className="lg:hidden py-4 border-t border-earth-600">
             <div className="flex flex-col space-y-2">
-              {(!isAuthenticated || user?.role !== 'CIUDADANO') && (
+              {(!isAuthenticated || (user?.role !== 'CIUDADANO' && user?.role !== 'EXPERTO')) && (
                 <MobileNavLink to="/" onClick={() => setMobileMenuOpen(false)}>
                   Inicio
                 </MobileNavLink>
