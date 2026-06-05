@@ -9,44 +9,39 @@ import type { FossilRecord } from '../types';
  *
  * Why this test file exists:
  *   The expert dashboard navigates to /dashboard/expert/fossils/:id/edit
- *   when the expert clicks "Ver/Editar" or "Rechazar" on a card. The
- *   edit page must:
+ *   when the expert clicks "Ver/Editar" on a card. The edit page is
+ *   DEDICATED TO EDITING DATA ONLY — approve/reject actions happen
+ *   from the ExpertDashboard, not here. This separation prevents
+ *   accidental approvals while the expert is editing fields.
+ *
+ *   The edit page must:
  *     1. Load the fossil via expertService.getFossilById(id).
- *     2. Pre-fill the 7 editable fields (title, description, fossilType,
- *        era, buildingRelation, latitude, longitude).
+ *     2. Pre-fill the 5 editable fields (title, description, fossilType,
+ *        era, buildingRelation).
  *     3. Render a read-only photo gallery.
- *     4. Expose 4 action buttons: Guardar cambios, Aprobar, Rechazar, Cancelar.
+ *     4. Expose 2 action buttons: Guardar cambios, Cancelar.
  *     5. Gate on status === 'PENDIENTE' — non-pending fossils are read-only.
  *     6. Submit save → expertService.editFossil(id, data) → navigate back.
- *     7. Submit approve → expertService.approveFossil(id, comment?) → back.
- *     8. Submit reject → requires non-empty comment → rejectFossil(id, c) → back.
- *     9. Cancel → navigate back without calling any service.
+ *     7. Cancel → navigate back without calling any service.
  *
  * Contract locked by these tests (per design.md and spec R-Edit):
  *   - URL params drive the fossil id.
  *   - Service is the ONLY way to mutate fossil data (no inline state bypass).
  *   - All success paths return to /dashboard/expert.
- *   - Reject with empty comment is blocked client-side.
  */
 
 const {
   getFossilByIdMock,
   editFossilMock,
-  approveFossilMock,
-  rejectFossilMock,
 } = vi.hoisted(() => ({
   getFossilByIdMock: vi.fn(),
   editFossilMock: vi.fn(),
-  approveFossilMock: vi.fn(),
-  rejectFossilMock: vi.fn(),
 }));
 
 vi.mock('../services/expertService', () => ({
   expertService: {
     getFossilById: getFossilByIdMock,
     editFossil: editFossilMock,
-    approveFossil: approveFossilMock,
-    rejectFossil: rejectFossilMock,
     getPendingFossils: vi.fn(),
     getStats: vi.fn(),
   },
@@ -113,8 +108,6 @@ describe('ExpertFossilEdit: loading and error states', () => {
   beforeEach(() => {
     getFossilByIdMock.mockReset();
     editFossilMock.mockReset();
-    approveFossilMock.mockReset();
-    rejectFossilMock.mockReset();
     navigateMock.mockReset();
   });
 
@@ -143,8 +136,6 @@ describe('ExpertFossilEdit: form pre-fill', () => {
   beforeEach(() => {
     getFossilByIdMock.mockReset();
     editFossilMock.mockReset();
-    approveFossilMock.mockReset();
-    rejectFossilMock.mockReset();
     navigateMock.mockReset();
   });
 
@@ -177,16 +168,6 @@ describe('ExpertFossilEdit: form pre-fill', () => {
     expect(descInput.value).toBe('A well-preserved specimen from the Jurrasic.');
   });
 
-  it('pre-fills the latitude and longitude fields', async () => {
-    getFossilByIdMock.mockResolvedValue(baseFossil);
-    renderEditPage();
-
-    const latInput = (await screen.findByLabelText(/latitud/i)) as HTMLInputElement;
-    const lngInput = (await screen.findByLabelText(/longitud/i)) as HTMLInputElement;
-    expect(latInput.value).toBe('-27.5');
-    expect(lngInput.value).toBe('-58.8');
-  });
-
   it('renders a read-only photo gallery (image preview)', async () => {
     getFossilByIdMock.mockResolvedValue(baseFossil);
     renderEditPage();
@@ -206,12 +187,10 @@ describe('ExpertFossilEdit: action buttons (pending fossil)', () => {
   beforeEach(() => {
     getFossilByIdMock.mockReset();
     editFossilMock.mockReset();
-    approveFossilMock.mockReset();
-    rejectFossilMock.mockReset();
     navigateMock.mockReset();
   });
 
-  it('renders 4 action buttons: Guardar cambios, Aprobar, Rechazar, Cancelar', async () => {
+  it('renders 2 action buttons: Guardar cambios and Cancelar', async () => {
     getFossilByIdMock.mockResolvedValue(baseFossil);
     renderEditPage();
 
@@ -219,14 +198,11 @@ describe('ExpertFossilEdit: action buttons (pending fossil)', () => {
       await screen.findByRole('button', { name: /guardar cambios/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /^aprobar$/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /^rechazar$/i }),
-    ).toBeInTheDocument();
-    expect(
       screen.getByRole('button', { name: /^cancelar$/i }),
     ).toBeInTheDocument();
+    // Approve/reject are handled from the dashboard, not the edit page.
+    expect(screen.queryByRole('button', { name: /^aprobar$/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^rechazar$/i })).toBeNull();
   });
 
   it('clicking "Guardar cambios" calls editFossil with the form data and navigates back', async () => {
@@ -253,56 +229,6 @@ describe('ExpertFossilEdit: action buttons (pending fossil)', () => {
     expect(navigateMock).toHaveBeenCalledWith('/dashboard/expert');
   });
 
-  it('clicking "Aprobar" calls approveFossil with the id and navigates back', async () => {
-    getFossilByIdMock.mockResolvedValue(baseFossil);
-    approveFossilMock.mockResolvedValue({ ...baseFossil, status: 'APROBADO' });
-    renderEditPage();
-
-    fireEvent.click(await screen.findByRole('button', { name: /^aprobar$/i }));
-
-    await waitFor(() => {
-      expect(approveFossilMock).toHaveBeenCalledTimes(1);
-      expect(approveFossilMock).toHaveBeenCalledWith('f-1', undefined);
-      expect(navigateMock).toHaveBeenCalledWith('/dashboard/expert');
-    });
-  });
-
-  it('clicking "Rechazar" with empty comment shows a validation error and does NOT call rejectFossil', async () => {
-    getFossilByIdMock.mockResolvedValue(baseFossil);
-    renderEditPage();
-
-    // The reject comment textarea is empty by default.
-    fireEvent.click(await screen.findByRole('button', { name: /^rechazar$/i }));
-
-    // The service MUST NOT be called — the comment is required (spec R-Reject).
-    expect(rejectFossilMock).not.toHaveBeenCalled();
-    // The page MUST show a validation message guiding the expert to
-    // add a comment.
-    expect(
-      await screen.findByText(/el comentario es obligatorio|requerido|requiere un comentario/i),
-    ).toBeInTheDocument();
-  });
-
-  it('clicking "Rechazar" with a non-empty comment calls rejectFossil(id, comment) and navigates back', async () => {
-    getFossilByIdMock.mockResolvedValue(baseFossil);
-    rejectFossilMock.mockResolvedValue({ ...baseFossil, status: 'RECHAZADO' });
-    renderEditPage();
-
-    // Type a reject comment.
-    const commentInput = (await screen.findByLabelText(
-      /comentario de rechazo|comentario/i,
-    )) as HTMLTextAreaElement;
-    fireEvent.change(commentInput, { target: { value: 'Insufficient evidence' } });
-
-    fireEvent.click(screen.getByRole('button', { name: /^rechazar$/i }));
-
-    await waitFor(() => {
-      expect(rejectFossilMock).toHaveBeenCalledTimes(1);
-      expect(rejectFossilMock).toHaveBeenCalledWith('f-1', 'Insufficient evidence');
-      expect(navigateMock).toHaveBeenCalledWith('/dashboard/expert');
-    });
-  });
-
   it('clicking "Cancelar" navigates back WITHOUT calling any service', async () => {
     getFossilByIdMock.mockResolvedValue(baseFossil);
     renderEditPage();
@@ -311,8 +237,6 @@ describe('ExpertFossilEdit: action buttons (pending fossil)', () => {
 
     // Cancellation MUST NOT touch any service.
     expect(editFossilMock).not.toHaveBeenCalled();
-    expect(approveFossilMock).not.toHaveBeenCalled();
-    expect(rejectFossilMock).not.toHaveBeenCalled();
     // ...and MUST return to the dashboard.
     expect(navigateMock).toHaveBeenCalledWith('/dashboard/expert');
   });
@@ -322,8 +246,6 @@ describe('ExpertFossilEdit: status gate (non-pending fossils)', () => {
   beforeEach(() => {
     getFossilByIdMock.mockReset();
     editFossilMock.mockReset();
-    approveFossilMock.mockReset();
-    rejectFossilMock.mockReset();
     navigateMock.mockReset();
   });
 
@@ -336,11 +258,9 @@ describe('ExpertFossilEdit: status gate (non-pending fossils)', () => {
     expect(
       await screen.findByText(/no se puede editar|ya fue procesado|estado no permite/i),
     ).toBeInTheDocument();
-    // The save / approve / reject buttons MUST be hidden (Cancelar is allowed).
+    // The save button MUST be hidden (Cancelar is allowed).
     expect(
       screen.queryByRole('button', { name: /guardar cambios/i }),
     ).toBeNull();
-    expect(screen.queryByRole('button', { name: /^aprobar$/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^rechazar$/i })).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, MapPin, Calendar, User as UserIcon } from 'lucide-react';
+import { Eye, MapPin, Calendar, User as UserIcon, ChevronDown, ChevronUp } from 'lucide-react';
 import { FossilRecord, ApprovalStatus } from '../types';
 import { getImageUrl } from '../utils/imageUtils';
 
@@ -10,15 +10,20 @@ interface FossilCardProps {
   /**
    * WU4: when true, the card renders the expert action buttons
    * (Aprobar, Rechazar, Ver/Editar) and hides the default "Ver Detalle"
-   * button. The expert comment textarea is intentionally NOT rendered
-   * here — the comment UI lives on the dedicated edit page (WU5).
+   * button.
    */
   expertMode?: boolean;
   /** Called when the expert clicks "Aprobar" on a pending card. */
   onApprove?: (id: string) => void | Promise<void>;
-  /** Called when the expert clicks "Rechazar" (dashboard typically navigates to the edit page so the expert can supply a mandatory comment). */
-  onReject?: (id: string) => void;
-  /** Called when the expert clicks "Ver/Editar" (dashboard typically navigates to /dashboard/expert/fossils/:id/edit). */
+  /**
+   * Called when the expert confirms an inline reject from this card.
+   * The card itself owns the reject form (textarea + Confirmar/Cancelar)
+   * and only calls back here once the expert has typed a non-empty
+   * comment. The dashboard wires this directly to
+   * `expertService.rejectFossil(id, comment)`.
+   */
+  onRejectInline?: (id: string, comment: string) => void | Promise<void>;
+  /** Called when the expert clicks "Ver/Editar" (dashboard navigates to /dashboard/expert/fossils/:id/edit). */
   onEdit?: (id: string) => void;
 }
 
@@ -27,10 +32,15 @@ export const FossilCard: React.FC<FossilCardProps> = ({
   showStatus = true,
   expertMode = false,
   onApprove,
-  onReject,
+  onRejectInline,
   onEdit,
 }) => {
   const navigate = useNavigate();
+
+  // --- UI state (inline reject form + expand/collapse of detail fields) ---
+  const [expanded, setExpanded] = useState(false);
+  const [showRejectForm, setShowRejectForm] = useState(false);
+  const [rejectComment, setRejectComment] = useState('');
 
   // Imagen primaria: la marcada como isPrimary, o la primera como fallback
   // (mantiene compatibilidad con fósiles sin el flag).
@@ -48,6 +58,42 @@ export const FossilCard: React.FC<FossilCardProps> = ({
         return <span className="badge-warning">Pendiente</span>;
     }
   };
+
+  const toggleExpanded = () => {
+    setExpanded((prev) => !prev);
+  };
+
+  const handleRejectClick = () => {
+    // Toggle the inline reject form. The "Rechazar" button never
+    // navigates anymore — the expert types the mandatory comment right
+    // here on the card and confirms.
+    setShowRejectForm((prev) => !prev);
+    // Clear any leftover comment from a previous open of the form.
+    setRejectComment('');
+  };
+
+  const handleCancelReject = () => {
+    setShowRejectForm(false);
+    setRejectComment('');
+  };
+
+  const handleConfirmReject = () => {
+    const trimmed = rejectComment.trim();
+    if (!trimmed) {
+      // Spec R-Reject: comment is mandatory. The button is also disabled
+      // in this state, but guard here too in case the test fires the
+      // handler programmatically.
+      return;
+    }
+    void onRejectInline?.(fossil.id, trimmed);
+    // Optimistic close: the parent (dashboard) will remove the card
+    // from the list as soon as the API resolves. We reset local state
+    // so re-mounting the component starts clean.
+    setShowRejectForm(false);
+    setRejectComment('');
+  };
+
+  const isRejectDisabled = rejectComment.trim().length === 0;
 
   return (
     <div className="card group">
@@ -71,7 +117,7 @@ export const FossilCard: React.FC<FossilCardProps> = ({
         <div className="space-y-2 text-sm text-stone-600 mb-4">
           <div className="flex items-center space-x-2">
             <MapPin className="w-4 h-4 text-stone-400" />
-            <span className="truncate">{fossil.address}</span>
+            <span className="truncate" data-testid="card-address">{fossil.address}</span>
           </div>
           <div className="flex items-center space-x-2">
             <UserIcon className="w-4 h-4 text-stone-400" />
@@ -83,8 +129,71 @@ export const FossilCard: React.FC<FossilCardProps> = ({
           </div>
         </div>
 
+        {/* Expandable detail section.
+            Uses the grid-rows trick (0fr -> 1fr) to animate arbitrary
+            content height without a fixed max-height. */}
+        <div
+          data-testid="fossil-detail-section"
+          className={`grid transition-all duration-300 ease-in-out ${
+            expanded ? 'grid-rows-[1fr] opacity-100 mb-4' : 'grid-rows-[0fr] opacity-0'
+          }`}
+          aria-hidden={!expanded}
+        >
+          <div className="overflow-hidden">
+            <div className="space-y-2 text-sm text-stone-700 border-t border-stone-200 pt-3">
+              <div data-testid="detail-description">
+                <span className="font-semibold text-stone-800">Descripción: </span>
+                <span className="text-stone-600">
+                  {fossil.comments?.trim() || 'Sin descripción'}
+                </span>
+              </div>
+              <div data-testid="detail-material-type">
+                <span className="font-semibold text-stone-800">Tipo de material: </span>
+                <span className="text-stone-600">{fossil.materialType}</span>
+              </div>
+              <div data-testid="detail-era">
+                <span className="font-semibold text-stone-800">Era: </span>
+                <span className="text-stone-600">{fossil.era || 'No especificada'}</span>
+              </div>
+              <div data-testid="detail-building-relation">
+                <span className="font-semibold text-stone-800">Relación con edificio: </span>
+                <span className="text-stone-600">{fossil.buildingRelation}</span>
+              </div>
+              <div data-testid="detail-coordinates">
+                <span className="font-semibold text-stone-800">Coordenadas: </span>
+                <span className="text-stone-600">
+                  {fossil.latitude.toFixed(4)}, {fossil.longitude.toFixed(4)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {expertMode ? (
           <div className="space-y-2">
+            {/* Ver más / Ver menos toggle. Always visible in expert mode
+                so the expert can inspect decision-critical fields without
+                leaving the dashboard. */}
+            <button
+              type="button"
+              onClick={toggleExpanded}
+              data-testid="toggle-expand"
+              aria-expanded={expanded}
+              className="btn-secondary w-full flex items-center justify-center space-x-2"
+            >
+              {expanded ? (
+                <>
+                  <ChevronUp className="w-4 h-4" />
+                  <span>Ver menos</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-4 h-4" />
+                  <span>Ver más</span>
+                </>
+              )}
+            </button>
+
             <button
               onClick={() => onEdit?.(fossil.id)}
               className="btn-secondary w-full flex items-center justify-center space-x-2"
@@ -100,12 +209,57 @@ export const FossilCard: React.FC<FossilCardProps> = ({
                 <span>Aprobar</span>
               </button>
               <button
-                onClick={() => onReject?.(fossil.id)}
+                onClick={handleRejectClick}
+                data-testid="reject-toggle"
                 className="btn-danger flex items-center justify-center space-x-2"
               >
-                <span>Rechazar</span>
+                <span>{showRejectForm ? 'Cerrar rechazo' : 'Rechazar'}</span>
               </button>
             </div>
+
+            {/* Inline reject form — appears only when the user clicks
+                "Rechazar". Never navigates away from the dashboard. */}
+            {showRejectForm && (
+              <div
+                data-testid="reject-form"
+                className="border border-red-200 bg-red-50 rounded-lg p-3 space-y-2"
+              >
+                <label
+                  htmlFor={`reject-comment-${fossil.id}`}
+                  className="block text-sm font-medium text-red-800"
+                >
+                  Comentario de rechazo (obligatorio)
+                </label>
+                <textarea
+                  id={`reject-comment-${fossil.id}`}
+                  data-testid="reject-comment"
+                  value={rejectComment}
+                  onChange={(e) => setRejectComment(e.target.value)}
+                  rows={3}
+                  className="input-field text-sm"
+                  placeholder="Explicá brevemente por qué se rechaza este hallazgo..."
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCancelReject}
+                    data-testid="reject-cancel"
+                    className="btn-secondary text-sm py-2"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmReject}
+                    data-testid="reject-confirm"
+                    disabled={isRejectDisabled}
+                    className="btn-danger text-sm py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Confirmar rechazo
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <button

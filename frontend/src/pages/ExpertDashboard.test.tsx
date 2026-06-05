@@ -5,20 +5,19 @@ import { MemoryRouter } from 'react-router-dom';
 import type { FossilRecord } from '../types';
 
 /**
- * WU4 acceptance tests — ExpertDashboard (task 4.1).
+ * WU6 acceptance tests — ExpertDashboard (inline reject + optimistic UI).
  *
  * Why this test file exists:
- *   The dashboard currently calls fossilService.getFossils() and
- *   computes counts client-side via .filter(). The spec requires:
- *     - Use expertService.getPendingFossils() (server-side PENDIENTE filter)
- *     - Use expertService.getStats() for server-side counts
- *     - Pass approve/reject/edit callbacks to FossilCard
- *     - Refresh the pending list after a successful approve
+ *   The dashboard's reject flow moved from "navigate to the edit page"
+ *   (WU4) to "inline reject on the card" (WU6). The dashboard now:
+ *     - Receives `(id, comment)` from the card's onRejectInline callback.
+ *     - Removes the card from `pendingFossils` BEFORE the API call
+ *       (optimistic UI).
+ *     - Restores the previous list on API failure.
+ *     - Refreshes stats on success and shows a success banner.
  *
- * The "triangulation" test is critical: it forces real server-side
- * counts by returning different numbers for the fossils list and the
- * stats. If the dashboard still uses client-side .filter, the stats
- * card will show 1/0/0 instead of 10/35/5 and the test fails.
+ * The pre-existing WU4 tests (data loading, server-side stats, approve
+ * flow) MUST still pass.
  */
 
 const {
@@ -118,8 +117,6 @@ describe('ExpertDashboard: data loading', () => {
     await waitFor(() => {
       expect(getPendingFossilsMock).toHaveBeenCalledTimes(1);
     });
-    // The dashboard MUST NOT call the generic paginated list endpoint.
-    // If it does, that's the regression we are fixing in WU4.
     expect(getFossilsMock).not.toHaveBeenCalled();
   });
 
@@ -146,18 +143,12 @@ describe('ExpertDashboard: stats come from server (not client-side filter)', () 
   });
 
   it('renders stats from getStats() even when the pending batch is much smaller', async () => {
-    // Triangulation: the pending batch has 1 fossil, but the server
-    // reports 10/35/5. If the dashboard used client-side .filter, the
-    // stat cards would show 1/0/0. The spec demands server counts.
     getPendingFossilsMock.mockResolvedValue([{ ...baseFossil, id: 'f-1' }]);
     getStatsMock.mockResolvedValue({ pending: 10, approved: 35, rejected: 5 });
 
     renderDashboard();
 
     await waitFor(() => {
-      // The three stat card values come from the server. We assert them
-      // by looking at the <p> with the bold number inside each card.
-      // The StatsCard renders the value as a number inside <p class="text-3xl ...">.
       expect(screen.getByText('10')).toBeInTheDocument();
       expect(screen.getByText('35')).toBeInTheDocument();
       expect(screen.getByText('5')).toBeInTheDocument();
@@ -185,7 +176,6 @@ describe('ExpertDashboard: rendering pending fossils', () => {
     renderDashboard();
 
     await waitFor(() => {
-      // The card displays the address; both must be present.
       expect(screen.getByText('Calle 123, Ciudad')).toBeInTheDocument();
       expect(screen.getByText('Avenida 456, Pueblo')).toBeInTheDocument();
     });
@@ -202,7 +192,6 @@ describe('ExpertDashboard: rendering pending fossils', () => {
     renderDashboard();
 
     await waitFor(() => {
-      // The dashboard's empty state message.
       expect(
         screen.getByText(/no hay hallazgos pendientes/i),
       ).toBeInTheDocument();
@@ -231,22 +220,16 @@ describe('ExpertDashboard: approve action', () => {
 
     renderDashboard();
 
-    // Wait for the card to render
     const aprobarBtn = await screen.findByRole('button', { name: /aprobar/i });
     fireEvent.click(aprobarBtn);
 
     await waitFor(() => {
-      // The dashboard's onApprove handler MUST call approveFossil with the
-      // card's fossil id, with NO comment (the comment UI moved to WU5's
-      // edit page per design.md).
       expect(approveFossilMock).toHaveBeenCalledTimes(1);
       expect(approveFossilMock).toHaveBeenCalledWith('f-42');
     });
   });
 
   it('refreshes the pending list after a successful approve', async () => {
-    // Initial load: 2 fossils. After approve: 1 fossil (the approved one
-    // is removed from the pending batch by the server).
     getPendingFossilsMock
       .mockResolvedValueOnce([
         { ...baseFossil, id: 'f-1' },
@@ -262,24 +245,219 @@ describe('ExpertDashboard: approve action', () => {
 
     renderDashboard();
 
-    // Wait for the initial load to complete (getPendingFossils called once).
     await waitFor(() => {
       expect(getPendingFossilsMock).toHaveBeenCalledTimes(1);
     });
 
-    // Click the first "Aprobar" button.
     const aprobarButtons = await screen.findAllByRole('button', {
       name: /aprobar/i,
     });
     fireEvent.click(aprobarButtons[0]!);
 
-    // The dashboard MUST call approveFossil and then re-fetch the pending
-    // list so the approved fossil disappears.
     await waitFor(() => {
       expect(approveFossilMock).toHaveBeenCalledWith('f-1');
     });
     await waitFor(() => {
       expect(getPendingFossilsMock).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('ExpertDashboard: inline reject flow', () => {
+  beforeEach(() => {
+    getPendingFossilsMock.mockReset();
+    getStatsMock.mockReset();
+    approveFossilMock.mockReset();
+    rejectFossilMock.mockReset();
+    editFossilMock.mockReset();
+    getFossilsMock.mockReset();
+  });
+
+  it('clicking Rechazar on a card opens the inline form — no navigation', async () => {
+    getPendingFossilsMock.mockResolvedValue([{ ...baseFossil, id: 'f-7' }]);
+    getStatsMock.mockResolvedValue({ pending: 1, approved: 0, rejected: 0 });
+
+    renderDashboard();
+
+    const rechazarBtn = await screen.findByRole('button', { name: /rechazar/i });
+    fireEvent.click(rechazarBtn);
+
+    // The inline form is now visible, the textarea is present, and the
+    // expert has NOT been navigated away from the dashboard.
+    await waitFor(() => {
+      expect(screen.getByTestId('reject-form')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('reject-comment')).toBeInTheDocument();
+    expect(rejectFossilMock).not.toHaveBeenCalled();
+  });
+
+  it('confirming the inline reject calls expertService.rejectFossil(id, comment) and removes the card', async () => {
+    getPendingFossilsMock
+      .mockResolvedValueOnce([{ ...baseFossil, id: 'f-7' }])
+      .mockResolvedValueOnce([]); // second call after reject refreshes stats
+    getStatsMock
+      .mockResolvedValueOnce({ pending: 1, approved: 0, rejected: 0 })
+      .mockResolvedValueOnce({ pending: 0, approved: 0, rejected: 1 });
+    rejectFossilMock.mockResolvedValue({
+      ...baseFossil,
+      id: 'f-7',
+      status: 'RECHAZADO',
+    });
+
+    renderDashboard();
+
+    const rechazarBtn = await screen.findByRole('button', { name: /rechazar/i });
+    fireEvent.click(rechazarBtn);
+
+    const textarea = await screen.findByTestId('reject-comment');
+    fireEvent.change(textarea, {
+      target: { value: 'Falta geolocalización válida' },
+    });
+    fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    await waitFor(() => {
+      // The dashboard MUST call rejectFossil with the card's id AND the
+      // mandatory comment that the expert typed in the inline form.
+      expect(rejectFossilMock).toHaveBeenCalledTimes(1);
+      expect(rejectFossilMock).toHaveBeenCalledWith(
+        'f-7',
+        'Falta geolocalización válida',
+      );
+    });
+  });
+
+  it('removes the card from the pending list immediately (optimistic UI)', async () => {
+    // The reject service call resolves slowly so we can observe the
+    // optimistic state between the click and the resolution.
+    let resolveReject!: (value: FossilRecord) => void;
+    rejectFossilMock.mockImplementation(
+      () =>
+        new Promise<FossilRecord>((resolve) => {
+          resolveReject = resolve;
+        }),
+    );
+    getPendingFossilsMock
+      .mockResolvedValueOnce([
+        { ...baseFossil, id: 'f-1' },
+        { ...baseFossil, id: 'f-2' },
+      ])
+      .mockResolvedValueOnce([{ ...baseFossil, id: 'f-2' }]);
+    getStatsMock.mockResolvedValue({ pending: 2, approved: 0, rejected: 0 });
+
+    renderDashboard();
+
+    // Wait for the initial two-card render.
+    await waitFor(() => {
+      expect(screen.getAllByText('Calle 123, Ciudad')).toHaveLength(2);
+    });
+
+    // Open the form on the first card and confirm a reject.
+    const rechazarBtns = await screen.findAllByRole('button', {
+      name: /rechazar/i,
+    });
+    fireEvent.click(rechazarBtns[0]!);
+    const textarea = screen.getByTestId('reject-comment');
+    fireEvent.change(textarea, { target: { value: 'no válido' } });
+    fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    // The card MUST be gone from the DOM before the API resolves.
+    await waitFor(() => {
+      // Only one card's address remains (the one we did NOT reject).
+      expect(screen.getAllByText('Calle 123, Ciudad')).toHaveLength(1);
+    });
+    // The rejectFossil call is in-flight.
+    expect(rejectFossilMock).toHaveBeenCalledTimes(1);
+
+    // Resolve the in-flight reject so the test cleanup is clean.
+    resolveReject({ ...baseFossil, id: 'f-1', status: 'RECHAZADO' });
+  });
+
+  it('restores the card if rejectFossil fails and shows an error banner', async () => {
+    let rejectOnce!: (reason: unknown) => void;
+    let rejectFossilCallCount = 0;
+    rejectFossilMock.mockImplementation(
+      () =>
+        new Promise<FossilRecord>((_resolve, rejectFn) => {
+          rejectFossilCallCount++;
+          rejectOnce = rejectFn;
+        }),
+    );
+    getPendingFossilsMock.mockResolvedValue([
+      { ...baseFossil, id: 'f-9' },
+    ]);
+    getStatsMock.mockResolvedValue({ pending: 1, approved: 0, rejected: 0 });
+
+    renderDashboard();
+
+    const rechazarBtn = await screen.findByRole('button', { name: /rechazar/i });
+    fireEvent.click(rechazarBtn);
+    fireEvent.change(screen.getByTestId('reject-comment'), {
+      target: { value: 'comentario' },
+    });
+    fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    // Optimistic removal happened.
+    await waitFor(() => {
+      expect(screen.queryByTestId('card-address')).toBeNull();
+    });
+
+    // Sanity: rejectFossil was called exactly once.
+    expect(rejectFossilCallCount).toBe(1);
+
+    // Now fail the API call. The card MUST come back.
+    rejectOnce(new Error('boom'));
+
+    // Diagnostic: the error banner MUST show (proves the catch ran).
+    await waitFor(() => {
+      expect(screen.getByTestId('error-banner')).toBeInTheDocument();
+    });
+
+    // Then the card MUST be restored.
+    await waitFor(() => {
+      expect(screen.getByTestId('card-address')).toBeInTheDocument();
+    });
+    // Success banner MUST NOT show on failure.
+    expect(screen.queryByTestId('success-banner')).toBeNull();
+  });
+
+  it('shows a success banner after a successful reject', async () => {
+    getPendingFossilsMock.mockResolvedValue([{ ...baseFossil, id: 'f-1' }]);
+    getStatsMock.mockResolvedValue({ pending: 0, approved: 0, rejected: 1 });
+    rejectFossilMock.mockResolvedValue({
+      ...baseFossil,
+      id: 'f-1',
+      status: 'RECHAZADO',
+    });
+
+    renderDashboard();
+
+    const rechazarBtn = await screen.findByRole('button', { name: /rechazar/i });
+    fireEvent.click(rechazarBtn);
+    fireEvent.change(screen.getByTestId('reject-comment'), {
+      target: { value: 'comentario' },
+    });
+    fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('success-banner')).toBeInTheDocument();
+    });
+  });
+
+  it('cancelling the inline reject does NOT call rejectFossil', async () => {
+    getPendingFossilsMock.mockResolvedValue([{ ...baseFossil, id: 'f-1' }]);
+    getStatsMock.mockResolvedValue({ pending: 1, approved: 0, rejected: 0 });
+
+    renderDashboard();
+
+    const rechazarBtn = await screen.findByRole('button', { name: /rechazar/i });
+    fireEvent.click(rechazarBtn);
+    fireEvent.change(screen.getByTestId('reject-comment'), {
+      target: { value: 'borrador' },
+    });
+    fireEvent.click(screen.getByTestId('reject-cancel'));
+
+    expect(rejectFossilMock).not.toHaveBeenCalled();
+    // The card is still in the list.
+    expect(screen.getByText('Calle 123, Ciudad')).toBeInTheDocument();
   });
 });

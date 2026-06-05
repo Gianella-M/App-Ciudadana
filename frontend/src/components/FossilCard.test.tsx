@@ -7,21 +7,31 @@ import { FossilCard } from './FossilCard';
 import type { FossilRecord } from '../types';
 
 /**
- * WU4 acceptance tests — FossilCard (tasks 4.2 + 4.3).
+ * WU6 acceptance tests — FossilCard (inline expand + inline reject).
  *
  * Why this test file exists:
- *   The expert dashboard needs the card to expose an "expert mode" with
- *   three action buttons (Ver/Editar, Aprobar, Rechazar) and to NOT
- *   render an inline comment textarea (the comment UI moves to the
- *   dedicated edit page in WU5).
+ *   The expert dashboard needs the card to expose, in-place (no
+ *   navigation):
+ *     - A "Ver más" / "Ver menos" toggle that reveals decision-critical
+ *       fields (description, materialType, era, buildingRelation, coords).
+ *     - An inline reject form (textarea + Confirmar / Cancelar) that
+ *       calls back with a mandatory comment instead of navigating to
+ *       the edit page.
  *
  * Contract (from design.md + spec):
- *   - Default mode renders "Ver Detalle" (existing behavior).
+ *   - Default mode renders "Ver Detalle" (unchanged from WU4).
  *   - expertMode=true renders Aprobar / Rechazar / Ver/Editar buttons.
- *   - expertMode=true does NOT render a <textarea> (removed from card).
- *   - Clicking Aprobar calls onApprove(id).
- *   - Clicking Rechazar calls onReject(id).
- *   - Clicking Ver/Editar calls onEdit(id).
+ *   - The inline reject form is NOT visible by default — it appears
+ *     only after the user clicks "Rechazar".
+ *   - Clicking "Ver más" reveals description, materialType, era,
+ *     buildingRelation, and coordinates; clicking "Ver menos" hides them.
+ *   - Clicking "Confirmar rechazo" with an empty / whitespace-only
+ *     comment MUST NOT call onRejectInline.
+ *   - Clicking "Confirmar rechazo" with a non-empty comment calls
+ *     onRejectInline(id, trimmedComment).
+ *   - Clicking "Cancelar" hides the form without calling onRejectInline.
+ *   - Clicking "Aprobar" still calls onApprove(id) (no comment).
+ *   - Clicking "Ver/Editar" still calls onEdit(id) for real data edits.
  */
 
 const baseFossil: FossilRecord = {
@@ -40,7 +50,7 @@ const baseFossil: FossilRecord = {
   internetConsultation: false,
   materialType: 'CALIZA',
   imagePath: 'f-1.jpg',
-  comments: undefined,
+  comments: 'A well-preserved specimen from the Jurrasic.',
   consent: true,
   status: 'PENDIENTE',
   validations: [],
@@ -66,44 +76,45 @@ describe('FossilCard: default (citizen) mode', () => {
     expect(screen.queryByRole('button', { name: /rechazar/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /ver\/editar/i })).toBeNull();
   });
+
+  it('does NOT render the "Ver más" toggle in citizen mode', () => {
+    renderInRouter(<FossilCard fossil={baseFossil} />);
+    expect(screen.queryByTestId('toggle-expand')).toBeNull();
+  });
 });
 
-describe('FossilCard: expert mode', () => {
-  it('renders Aprobar, Rechazar, and Ver/Editar buttons when expertMode=true', () => {
+describe('FossilCard: expert mode — action buttons', () => {
+  it('renders Aprobar, Rechazar, Ver/Editar and Ver más buttons when expertMode=true', () => {
     renderInRouter(
       <FossilCard
         fossil={baseFossil}
         expertMode
         onApprove={vi.fn()}
-        onReject={vi.fn()}
+        onRejectInline={vi.fn()}
         onEdit={vi.fn()}
       />,
     );
-    expect(
-      screen.getByRole('button', { name: /aprobar/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /rechazar/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /ver\/editar/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /aprobar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /rechazar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ver\/editar/i })).toBeInTheDocument();
+    expect(screen.getByTestId('toggle-expand')).toBeInTheDocument();
   });
 
-  it('does NOT render a comment textarea in expert mode (moved to edit page)', () => {
+  it('does NOT render the inline reject form by default (must be opt-in)', () => {
     renderInRouter(
       <FossilCard
         fossil={baseFossil}
         expertMode
         onApprove={vi.fn()}
-        onReject={vi.fn()}
+        onRejectInline={vi.fn()}
         onEdit={vi.fn()}
       />,
     );
-    // The card previously had a <textarea> for the expert to type a
-    // comment before approving/rejecting. That UX moved to the
-    // dedicated edit page (WU5). The card MUST NOT show a textbox.
-    expect(screen.queryByRole('textbox')).toBeNull();
+    // No textarea + no confirm/cancel buttons until the user clicks Rechazar.
+    expect(screen.queryByTestId('reject-form')).toBeNull();
+    expect(screen.queryByTestId('reject-comment')).toBeNull();
+    expect(screen.queryByTestId('reject-confirm')).toBeNull();
+    expect(screen.queryByTestId('reject-cancel')).toBeNull();
   });
 
   it('does NOT render the "Ver Detalle" button in expert mode (replaced by Ver/Editar)', () => {
@@ -112,14 +123,11 @@ describe('FossilCard: expert mode', () => {
         fossil={baseFossil}
         expertMode
         onApprove={vi.fn()}
-        onReject={vi.fn()}
+        onRejectInline={vi.fn()}
         onEdit={vi.fn()}
       />,
     );
-    // The default-mode "Ver Detalle" button MUST be hidden in expert mode.
-    expect(
-      screen.queryByRole('button', { name: /^ver detalle$/i }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /^ver detalle$/i })).toBeNull();
   });
 
   it('clicking "Aprobar" calls onApprove with the fossil id (no comment argument)', () => {
@@ -129,39 +137,15 @@ describe('FossilCard: expert mode', () => {
         fossil={baseFossil}
         expertMode
         onApprove={onApprove}
-        onReject={vi.fn()}
+        onRejectInline={vi.fn()}
         onEdit={vi.fn()}
       />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: /aprobar/i }));
 
-    // The card MUST delegate the approval to the dashboard via a single
-    // id argument. The dashboard supplies the actual expertService.approveFossil
-    // call and triggers a refresh on success.
     expect(onApprove).toHaveBeenCalledTimes(1);
     expect(onApprove).toHaveBeenCalledWith('f-1');
-  });
-
-  it('clicking "Rechazar" calls onReject with the fossil id', () => {
-    const onReject = vi.fn();
-    renderInRouter(
-      <FossilCard
-        fossil={baseFossil}
-        expertMode
-        onApprove={vi.fn()}
-        onReject={onReject}
-        onEdit={vi.fn()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /rechazar/i }));
-
-    // The card delegates the rejection to the dashboard. The dashboard
-    // wires this to navigation toward the edit page (because reject
-    // requires a mandatory comment, per spec R-Reject).
-    expect(onReject).toHaveBeenCalledTimes(1);
-    expect(onReject).toHaveBeenCalledWith('f-1');
   });
 
   it('clicking "Ver/Editar" calls onEdit with the fossil id', () => {
@@ -171,32 +155,303 @@ describe('FossilCard: expert mode', () => {
         fossil={baseFossil}
         expertMode
         onApprove={vi.fn()}
-        onReject={vi.fn()}
+        onRejectInline={vi.fn()}
         onEdit={onEdit}
       />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: /ver\/editar/i }));
 
-    // The card delegates the edit action to the dashboard, which navigates
-    // to /dashboard/expert/fossils/:id/edit (the WU5 route).
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onEdit).toHaveBeenCalledWith('f-1');
   });
 
+  it('clicking "Rechazar" does NOT call any callback — it only toggles the form', () => {
+    const onApprove = vi.fn();
+    const onRejectInline = vi.fn();
+    const onEdit = vi.fn();
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={onApprove}
+        onRejectInline={onRejectInline}
+        onEdit={onEdit}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+
+    // The whole point of the inline UX: clicking "Rechazar" must not
+    // navigate, must not call the old onReject, must not submit.
+    expect(onApprove).not.toHaveBeenCalled();
+    expect(onRejectInline).not.toHaveBeenCalled();
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+});
+
+describe('FossilCard: expert mode — Ver más / Ver menos expand', () => {
+  it('the detail section is collapsed by default', () => {
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+    // The section container is rendered but hidden via grid-rows + opacity.
+    // We assert the inner content is not visible to the user (aria-hidden
+    // = true) and the toggle reads "Ver más".
+    const section = screen.getByTestId('fossil-detail-section');
+    expect(section).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('toggle-expand')).toHaveTextContent(/ver más/i);
+  });
+
+  it('clicking "Ver más" expands the section and shows description, materialType, era, buildingRelation, coordinates', () => {
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('toggle-expand'));
+
+    const section = screen.getByTestId('fossil-detail-section');
+    expect(section).toHaveAttribute('aria-hidden', 'false');
+    expect(screen.getByTestId('toggle-expand')).toHaveTextContent(/ver menos/i);
+
+    // Every decision-critical field the spec called out is present.
+    expect(screen.getByTestId('detail-description')).toHaveTextContent(
+      'A well-preserved specimen from the Jurrasic.',
+    );
+    expect(screen.getByTestId('detail-material-type')).toHaveTextContent('CALIZA');
+    expect(screen.getByTestId('detail-era')).toHaveTextContent('MESOZOICO');
+    expect(screen.getByTestId('detail-building-relation')).toHaveTextContent(
+      'PROPIETARIO',
+    );
+    expect(screen.getByTestId('detail-coordinates')).toHaveTextContent('-27.5000');
+    expect(screen.getByTestId('detail-coordinates')).toHaveTextContent('-58.8000');
+  });
+
+  it('clicking "Ver menos" collapses the section again', () => {
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    const toggle = screen.getByTestId('toggle-expand');
+    fireEvent.click(toggle); // expand
+    expect(screen.getByTestId('fossil-detail-section')).toHaveAttribute(
+      'aria-hidden',
+      'false',
+    );
+
+    fireEvent.click(toggle); // collapse
+    expect(screen.getByTestId('fossil-detail-section')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(toggle).toHaveTextContent(/ver más/i);
+  });
+
+  it('renders a fallback for description when comments is missing', () => {
+    renderInRouter(
+      <FossilCard
+        fossil={{ ...baseFossil, comments: undefined }}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('toggle-expand'));
+
+    // The card MUST not crash on a missing description — show a clear
+    // "Sin descripción" placeholder so the expert knows the field is
+    // intentionally empty.
+    expect(screen.getByTestId('detail-description')).toHaveTextContent(
+      /sin descripción/i,
+    );
+  });
+});
+
+describe('FossilCard: expert mode — inline reject form', () => {
+  it('clicking "Rechazar" reveals the inline reject form (textarea + Confirmar + Cancelar)', () => {
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    // Form is closed.
+    expect(screen.queryByTestId('reject-form')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+
+    // Form is open.
+    expect(screen.getByTestId('reject-form')).toBeInTheDocument();
+    expect(screen.getByTestId('reject-comment')).toBeInTheDocument();
+    expect(screen.getByTestId('reject-confirm')).toBeInTheDocument();
+    expect(screen.getByTestId('reject-cancel')).toBeInTheDocument();
+  });
+
+  it('clicking "Cancelar" hides the reject form and clears the textarea', () => {
+    const onRejectInline = vi.fn();
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={onRejectInline}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+    const textarea = screen.getByTestId('reject-comment') as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'Borrador que no va' } });
+    expect(textarea.value).toBe('Borrador que no va');
+
+    fireEvent.click(screen.getByTestId('reject-cancel'));
+
+    // Form gone, no callback fired.
+    expect(screen.queryByTestId('reject-form')).toBeNull();
+    expect(onRejectInline).not.toHaveBeenCalled();
+  });
+
+  it('Confirmar rechazo is disabled when the comment is empty', () => {
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+    expect(screen.getByTestId('reject-confirm')).toBeDisabled();
+  });
+
+  it('Confirmar rechazo is disabled when the comment is only whitespace', () => {
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+    fireEvent.change(screen.getByTestId('reject-comment'), {
+      target: { value: '   \n  ' },
+    });
+    expect(screen.getByTestId('reject-confirm')).toBeDisabled();
+  });
+
+  it('typing a comment and clicking "Confirmar rechazo" calls onRejectInline(id, trimmedComment)', () => {
+    const onRejectInline = vi.fn();
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={onRejectInline}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+    fireEvent.change(screen.getByTestId('reject-comment'), {
+      target: { value: '  No es un fósil real.  ' },
+    });
+
+    fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    expect(onRejectInline).toHaveBeenCalledTimes(1);
+    expect(onRejectInline).toHaveBeenCalledWith('f-1', 'No es un fósil real.');
+  });
+
+  it('clicking "Confirmar rechazo" with an empty comment does NOT call onRejectInline', () => {
+    const onRejectInline = vi.fn();
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={onRejectInline}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+    // The button is disabled, but we can still fire the click event —
+    // the handler MUST short-circuit on empty input. This guards against
+    // someone removing the `disabled` attribute and shipping it.
+    fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    expect(onRejectInline).not.toHaveBeenCalled();
+  });
+
+  it('clicking "Confirmar rechazo" again after a previous cancel does not leak the old comment', () => {
+    const onRejectInline = vi.fn();
+    renderInRouter(
+      <FossilCard
+        fossil={baseFossil}
+        expertMode
+        onApprove={vi.fn()}
+        onRejectInline={onRejectInline}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    // First open: type, then cancel.
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+    fireEvent.change(screen.getByTestId('reject-comment'), {
+      target: { value: 'comentario viejo' },
+    });
+    fireEvent.click(screen.getByTestId('reject-cancel'));
+    expect(onRejectInline).not.toHaveBeenCalled();
+
+    // Second open: confirm immediately — the OLD comment must NOT
+    // be reused (textarea should be reset by the cancel).
+    fireEvent.click(screen.getByTestId('reject-toggle'));
+    expect((screen.getByTestId('reject-comment') as HTMLTextAreaElement).value).toBe(
+      '',
+    );
+    // Confirm is disabled because empty.
+    expect(screen.getByTestId('reject-confirm')).toBeDisabled();
+  });
+});
+
+describe('FossilCard: expert mode — defensive', () => {
   it('does NOT throw when the action callbacks are not provided (defensive)', () => {
-    // The TypeScript types make these optional. The card MUST NOT crash
-    // if a consumer forgets one. (Triangulation: catches a missing
-    // optional-chaining guard.)
     expect(() =>
       renderInRouter(<FossilCard fossil={baseFossil} expertMode />),
     ).not.toThrow();
 
-    // No callbacks provided — the buttons should still be present and
-    // clicking them should be a no-op rather than a crash.
     expect(() => {
       fireEvent.click(screen.getByRole('button', { name: /aprobar/i }));
-      fireEvent.click(screen.getByRole('button', { name: /rechazar/i }));
+      fireEvent.click(screen.getByTestId('reject-toggle'));
       fireEvent.click(screen.getByRole('button', { name: /ver\/editar/i }));
     }).not.toThrow();
   });

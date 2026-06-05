@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, Clock, TrendingUp } from 'lucide-react';
 import { StatsCard } from '../components/ui/StatsCard';
@@ -9,22 +9,20 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
 
 /**
- * WU4 — Expert dashboard.
+ * WU6 — Expert dashboard with inline reject.
  *
- * Data source changes (vs WU3 baseline):
- *   - Replaces `fossilService.getFossils()` (generic paginated list with
- *     client-side filter) with `expertService.getPendingFossils()`
- *     (server-side `PENDIENTE` filter).
- *   - Replaces client-side `.filter()` counts with
- *     `expertService.getStats()` (server-side `count`).
- *
- * Card action callbacks:
- *   - Aprobar: delegated to `expertService.approveFossil(id)`, then
- *     refreshes the pending list so the approved fossil disappears.
- *   - Rechazar: navigates to `/dashboard/expert/fossils/:id/edit` so
- *     the expert can supply a mandatory comment (per spec R-Reject).
- *   - Ver/Editar: navigates to `/dashboard/expert/fossils/:id/edit`
- *     (the WU5 dedicated edit page).
+ * What changed vs WU4 baseline:
+ *   - Reject is now an inline action performed on the FossilCard (a
+ *     textarea + Confirmar/Cancelar). The card calls back with
+ *     `(id, comment)` once the expert confirms. The dashboard wires
+ *     that directly to `expertService.rejectFossil(id, comment)`.
+ *   - The reject flow uses optimistic UI: the card is removed from
+ *     `pendingFossils` BEFORE the API call. If the call fails, the
+ *     previous snapshot is restored and an error banner is shown.
+ *   - On success, a success banner is shown and the stats are
+ *     refreshed so the "Rechazados" counter ticks up.
+ *   - The "Ver/Editar" button still navigates to the dedicated edit
+ *     page (the only path for actual data modification).
  */
 export const ExpertDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -35,6 +33,35 @@ export const ExpertDashboard: React.FC = () => {
     approved: 0,
     rejected: 0,
   });
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Used to clear the success/error timer if the component unmounts
+  // or a new message comes in before the previous one expired.
+  const messageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Snapshot of the pending list captured at the start of a reject.
+  // Stored in a ref (not a local variable) so the async catch block
+  // can always restore the exact pre-reject array even if the
+  // component has re-rendered in the meantime.
+  const rejectSnapshotRef = useRef<FossilRecord[] | null>(null);
+
+  const flashMessage = (
+    setter: React.Dispatch<React.SetStateAction<string | null>>,
+    message: string,
+  ) => {
+    setter(message);
+    if (messageTimerRef.current) {
+      clearTimeout(messageTimerRef.current);
+    }
+    messageTimerRef.current = setTimeout(() => setter(null), 4000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (messageTimerRef.current) {
+        clearTimeout(messageTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadDashboardData = useCallback(async () => {
     try {
@@ -71,13 +98,39 @@ export const ExpertDashboard: React.FC = () => {
     [loadDashboardData],
   );
 
-  const handleReject = useCallback(
-    (id: string) => {
-      // Reject needs a mandatory comment, which the card does not collect.
-      // Navigate to the edit page so the expert can supply the comment.
-      navigate(`/dashboard/expert/fossils/${id}/edit`);
+  const handleRejectInline = useCallback(
+    async (id: string, comment: string) => {
+      // Optimistic UI: remove the card from the visible pending list
+      // BEFORE the network round-trip so the expert gets instant
+      // feedback.
+      // The snapshot must survive the async/await boundary even if
+      // React re-creates this callback mid-flight. We use a ref (set
+      // here, before the setState) so the catch block can read the
+      // exact pre-reject array regardless of closure staleness.
+      rejectSnapshotRef.current = pendingFossils;
+      setPendingFossils((current) => current.filter((f) => f.id !== id));
+
+      try {
+        await expertService.rejectFossil(id, comment);
+        // Refresh stats so the "Rechazados" counter increments.
+        await loadDashboardData();
+        flashMessage(
+          setSuccessMessage,
+          'Hallazgo rechazado correctamente.',
+        );
+      } catch (error) {
+        console.error('Error rejecting fossil:', error);
+        const snapshot = rejectSnapshotRef.current;
+        if (snapshot) {
+          setPendingFossils(snapshot);
+        }
+        flashMessage(
+          setErrorMessage,
+          'No se pudo rechazar el hallazgo. Intentá de nuevo.',
+        );
+      }
     },
-    [navigate],
+    [pendingFossils, loadDashboardData],
   );
 
   const handleEdit = useCallback(
@@ -95,6 +148,26 @@ export const ExpertDashboard: React.FC = () => {
           Valida y revisa los hallazgos de fósiles registrados por ciudadanos
         </p>
       </div>
+
+      {/* Inline banners — replace a full toast library for now. */}
+      {successMessage && (
+        <div
+          role="status"
+          data-testid="success-banner"
+          className="rounded-xl border border-nature-200 bg-nature-50 px-4 py-3 text-nature-800"
+        >
+          {successMessage}
+        </div>
+      )}
+      {errorMessage && (
+        <div
+          role="alert"
+          data-testid="error-banner"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-800"
+        >
+          {errorMessage}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatsCard
@@ -140,7 +213,7 @@ export const ExpertDashboard: React.FC = () => {
                 showStatus
                 expertMode
                 onApprove={handleApprove}
-                onReject={handleReject}
+                onRejectInline={handleRejectInline}
                 onEdit={handleEdit}
               />
             ))}

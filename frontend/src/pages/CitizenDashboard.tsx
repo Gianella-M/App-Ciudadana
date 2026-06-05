@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { Plus, FileText, CheckCircle, Clock, TrendingUp, MapPin, Award, ChevronRight, Sparkles } from 'lucide-react';
+import { Plus, FileText, Clock, TrendingUp, MapPin, Award, ChevronRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
 import { FossilRecord } from '../types';
@@ -60,7 +60,6 @@ export const CitizenDashboard: React.FC = () => {
   };
 
   const contributorLevel = getContributorLevel(stats.total);
-  const approvalRate = stats.total > 0 ? Math.round((stats.approved / stats.total) * 100) : 0;
 
   return (
     <div className="space-y-8">
@@ -102,7 +101,7 @@ export const CitizenDashboard: React.FC = () => {
       </div>
 
       {/* Stats with Progress */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="card-plain relative overflow-hidden">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -120,25 +119,6 @@ export const CitizenDashboard: React.FC = () => {
             />
           </div>
           <p className="text-xs text-stone-500 mt-2">+{stats.total} registros en total</p>
-        </div>
-
-        <div className="card-plain relative overflow-hidden">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <p className="text-sm font-medium text-stone-600 mb-1">Tasa de Aprobación</p>
-              <p className="text-3xl font-bold text-stone-900">{approvalRate}%</p>
-            </div>
-            <div className="p-4 rounded-xl bg-nature-100 text-nature-600">
-              <CheckCircle className="w-8 h-8" />
-            </div>
-          </div>
-          <div className="w-full bg-stone-200 rounded-full h-2">
-            <div 
-              className="bg-nature-500 h-2 rounded-full transition-all duration-500" 
-              style={{ width: `${approvalRate}%` }}
-            />
-          </div>
-          <p className="text-xs text-stone-500 mt-2">{stats.approved} de {stats.total} aprobados</p>
         </div>
 
         <div className="card-plain relative overflow-hidden">

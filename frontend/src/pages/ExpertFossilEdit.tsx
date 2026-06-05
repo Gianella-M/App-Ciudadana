@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, AlertCircle } from 'lucide-react';
 import { expertService } from '../services/expertService';
 import { ImageCarousel } from '../components/ImageCarousel';
 import {
@@ -14,25 +14,24 @@ import { CardSkeleton } from '../components/ui/LoadingSkeleton';
 /**
  * WU5 — Expert fossil edit page.
  *
- * Dedicated full-page view for an expert to review and act on a
- * pending fossil. The dashboard's card-level approve/reject/edit
- * buttons (WU4) navigate here for two reasons:
- *   1. The form has 7 editable fields + a photo gallery + 4 action
- *      buttons — too much for a single card.
- *   2. Reject REQUIRES a non-empty comment (per spec R-Reject); the
- *      card cannot collect a comment without expanding.
+ * Dedicated full-page view for an expert to EDIT a pending fossil's
+ * data. The validation actions (approve/reject) happen from the
+ * ExpertDashboard, NOT here — this keeps editing and decision-making
+ * separate and prevents accidental approvals while editing.
  *
- * Behavior contract (from design.md + spec R-Edit / R-Reject):
+ * Behavior contract:
  *   - Load the fossil via expertService.getFossilById(id).
- *   - Pre-fill 7 editable fields: title, description, fossilType, era,
- *     buildingRelation, latitude, longitude.
+ *   - Pre-fill 5 editable fields: title, description, fossilType, era,
+ *     buildingRelation.
  *   - Render the photo as a read-only gallery.
  *   - Status gate: if the fossil is not PENDIENTE, render a read-only
- *     message and hide the action buttons.
+ *     message with a summary.
  *   - "Guardar cambios"  → expertService.editFossil(id, data) → back.
- *   - "Aprobar"         → expertService.approveFossil(id, undefined) → back.
- *   - "Rechazar"        → require non-empty comment → rejectFossil(id, c) → back.
  *   - "Cancelar"        → back to dashboard, no service calls.
+ *
+ * Note: latitude/longitude are intentionally NOT editable here. They
+ * are read-only in ReadOnlySummary for reference, but the user-entered
+ * location is considered fixed once the citizen submits the fossil.
  */
 export const ExpertFossilEdit: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -41,9 +40,8 @@ export const ExpertFossilEdit: React.FC = () => {
   const [fossil, setFossil] = useState<FossilRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [rejectComment, setRejectComment] = useState('');
 
   // Form state — bound to the editable fields.
   const [title, setTitle] = useState('');
@@ -51,8 +49,6 @@ export const ExpertFossilEdit: React.FC = () => {
   const [fossilType, setFossilType] = useState<FossilType>('DESCONOCIDO');
   const [era, setEra] = useState<Era | ''>('');
   const [buildingRelation, setBuildingRelation] = useState<string>('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -69,8 +65,6 @@ export const ExpertFossilEdit: React.FC = () => {
         setFossilType(data.fossilType);
         setEra(data.era ?? '');
         setBuildingRelation(data.buildingRelation ?? '');
-        setLatitude(String(data.latitude));
-        setLongitude(String(data.longitude));
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -90,7 +84,7 @@ export const ExpertFossilEdit: React.FC = () => {
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!id) return;
-      setActionError('');
+      setSaveError('');
       setSubmitting(true);
       try {
         await expertService.editFossil(id, {
@@ -99,57 +93,18 @@ export const ExpertFossilEdit: React.FC = () => {
           fossilType,
           era: era === '' ? undefined : (era as Era),
           buildingRelation,
-          latitude: Number(latitude),
-          longitude: Number(longitude),
         } as Partial<FossilRecord>);
         navigate('/dashboard/expert');
       } catch (err: unknown) {
         const message =
           err instanceof Error ? err.message : 'Error al guardar los cambios';
-        setActionError(message);
+        setSaveError(message);
       } finally {
         setSubmitting(false);
       }
     },
-    [id, title, description, fossilType, era, buildingRelation, latitude, longitude, navigate],
+    [id, title, description, fossilType, era, buildingRelation, navigate],
   );
-
-  const handleApprove = useCallback(async () => {
-    if (!id) return;
-    setActionError('');
-    setSubmitting(true);
-    try {
-      await expertService.approveFossil(id, undefined);
-      navigate('/dashboard/expert');
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Error al aprobar el fósil';
-      setActionError(message);
-    } finally {
-      setSubmitting(false);
-    }
-  }, [id, navigate]);
-
-  const handleReject = useCallback(async () => {
-    if (!id) return;
-    // Reject REQUIRES a non-empty comment (spec R-Reject).
-    if (rejectComment.trim() === '') {
-      setActionError('El comentario es obligatorio para rechazar un fósil.');
-      return;
-    }
-    setActionError('');
-    setSubmitting(true);
-    try {
-      await expertService.rejectFossil(id, rejectComment);
-      navigate('/dashboard/expert');
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Error al rechazar el fósil';
-      setActionError(message);
-    } finally {
-      setSubmitting(false);
-    }
-  }, [id, rejectComment, navigate]);
 
   const handleCancel = useCallback(() => {
     navigate('/dashboard/expert');
@@ -226,9 +181,9 @@ export const ExpertFossilEdit: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="section-title">Revisar y editar fósil</h1>
+          <h1 className="section-title">Editar fósil</h1>
           <p className="text-stone-600">
-            Ajustá los datos del hallazgo antes de aprobarlo o rechazarlo.
+            Modificá los datos del hallazgo. Para aprobar o rechazar, volvé al panel de validación.
           </p>
         </div>
         <button
@@ -241,11 +196,11 @@ export const ExpertFossilEdit: React.FC = () => {
         </button>
       </div>
 
-      {actionError && (
+      {saveError && (
         <div className="card border-red-300 bg-red-50">
           <div className="flex items-center space-x-2 text-red-700">
             <AlertCircle className="w-5 h-5" />
-            <p>{actionError}</p>
+            <p>{saveError}</p>
           </div>
         </div>
       )}
@@ -261,8 +216,11 @@ export const ExpertFossilEdit: React.FC = () => {
           </div>
         )}
 
-        {/* Editable fields */}
-        <div className="space-y-4">
+        {/* Editable fields — grouped in a card for visual separation
+            from the photo gallery and the action section. */}
+        <div className="card space-y-4">
+          <h2 className="text-lg font-semibold text-earth-700">Datos editables</h2>
+
           <div>
             <label
               htmlFor="fossil-title"
@@ -355,98 +313,31 @@ export const ExpertFossilEdit: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="fossil-lat"
-                className="block text-sm font-semibold text-stone-700 mb-1"
-              >
-                Latitud
-              </label>
-              <input
-                id="fossil-lat"
-                type="number"
-                step="any"
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-                className="input w-full"
-                required
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="fossil-lng"
-                className="block text-sm font-semibold text-stone-700 mb-1"
-              >
-                Longitud
-              </label>
-              <input
-                id="fossil-lng"
-                type="number"
-                step="any"
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-                className="input w-full"
-                required
-              />
-            </div>
-          </div>
+          {/* Coordinates are read-only here. The expert can see them in
+              ReadOnlySummary (when status is not PENDIENTE) but cannot
+              edit them on the pending form. */}
         </div>
 
-        {/* Action buttons */}
-        <div className="md:col-span-2 space-y-4">
-          <div>
-            <label
-              htmlFor="reject-comment"
-              className="block text-sm font-semibold text-stone-700 mb-1"
-            >
-              Comentario de rechazo (obligatorio para rechazar)
-            </label>
-            <textarea
-              id="reject-comment"
-              value={rejectComment}
-              onChange={(e) => setRejectComment(e.target.value)}
-              className="input w-full h-24"
-              placeholder="Explicá por qué este fósil debe ser rechazado…"
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn-primary inline-flex items-center space-x-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>Guardar cambios</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleApprove}
-              disabled={submitting}
-              className="btn-nature inline-flex items-center space-x-2"
-            >
-              <CheckCircle className="w-4 h-4" />
-              <span>Aprobar</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleReject}
-              disabled={submitting}
-              className="btn-danger inline-flex items-center space-x-2"
-            >
-              <XCircle className="w-4 h-4" />
-              <span>Rechazar</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleCancel}
-              disabled={submitting}
-              className="btn-secondary inline-flex items-center space-x-2"
-            >
-              Cancelar
-            </button>
-          </div>
+        {/* Action buttons — only save and cancel. Approve/reject are
+            handled from the ExpertDashboard to keep editing and
+            decision-making separate. */}
+        <div className="md:col-span-2 flex flex-wrap gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-primary inline-flex items-center space-x-2"
+          >
+            <Save className="w-4 h-4" />
+            <span>Guardar cambios</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={submitting}
+            className="btn-secondary inline-flex items-center space-x-2"
+          >
+            Cancelar
+          </button>
         </div>
       </form>
     </div>
