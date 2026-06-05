@@ -10,9 +10,7 @@ import {
 } from '../utils/validation';
 import { MapPin } from 'lucide-react';
 import { DropZone } from '../components/DropZone';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
-import { DivIcon } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { LocationMap } from '../components/LocationMap';
 
 export const FossilForm: React.FC = () => {
   const navigate = useNavigate();
@@ -119,7 +117,7 @@ export const FossilForm: React.FC = () => {
       valid.forEach((file) => formDataToSend.append('images', file));
 
       await fossilService.createFossil(formDataToSend);
-      navigate('/fossils/my');
+      navigate('/my-fossils');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Error al registrar el fósil');
     } finally {
@@ -132,71 +130,13 @@ export const FossilForm: React.FC = () => {
     [loading, images.length]
   );
 
-  // Componente interno: mapa interactivo con pin arrastrable
-  const LocationMap: React.FC = () => {
-    const position: [number, number] = [formData.latitude ?? -27.4692, formData.longitude ?? -58.8306];
-
-    const handleMapClick = useCallback((e: { latlng: { lat: number; lng: number } }) => {
-      setFormData((prev) => ({
-        ...prev,
-        latitude: e.latlng.lat,
-        longitude: e.latlng.lng,
-      }));
-    }, []);
-
-    const MapClickHandler = () => {
-      useMapEvents({ click: handleMapClick });
-      return null;
-    };
-
-    return (
-      <div className="rounded-lg overflow-hidden border border-stone-300 shadow-sm">
-        <MapContainer
-          center={position}
-          zoom={15}
-          style={{ height: '280px', width: '100%' }}
-          className="z-0"
-        >
-          <TileLayer
-            url={import.meta.env.VITE_MAP_TILE_LAYER || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'}
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          />
-          <MapClickHandler />
-          <Marker
-            position={position}
-            draggable={true}
-            eventHandlers={{
-              dragend: (e) => {
-                const marker = e.target;
-                const latLng = marker.getLatLng();
-                setFormData((prev) => ({
-                  ...prev,
-                  latitude: latLng.lat,
-                  longitude: latLng.lng,
-                }));
-              },
-            }}
-            icon={new DivIcon({
-              className: 'custom-marker',
-              html: `<div style="
-                background-color: #d97706;
-                width: 24px;
-                height: 24px;
-                border-radius: 50%;
-                border: 3px solid white;
-                box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-              "></div>`,
-              iconSize: [24, 24],
-              iconAnchor: [12, 12],
-            })}
-          />
-        </MapContainer>
-        <p className="text-xs text-stone-500 bg-stone-50 px-3 py-2">
-          Arrastrá el pin naranja o hacé click en el mapa para ajustar la ubicación exacta.
-        </p>
-      </div>
-    );
-  };
+  const handleLocationChange = useCallback((lat: number, lng: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      latitude: lat,
+      longitude: lng,
+    }));
+  }, []);
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -301,7 +241,11 @@ export const FossilForm: React.FC = () => {
                   />
                 </div>
               </div>
-              <LocationMap />
+              <LocationMap
+                latitude={formData.latitude ?? -27.4692}
+                longitude={formData.longitude ?? -58.8306}
+                onLocationChange={handleLocationChange}
+              />
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
                   Dirección *
