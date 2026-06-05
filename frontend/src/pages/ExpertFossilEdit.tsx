@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, CheckCircle, XCircle, AlertCircle, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Save, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { expertService } from '../services/expertService';
+import { ImageCarousel } from '../components/ImageCarousel';
 import {
   ApprovalStatus,
   Era,
@@ -9,7 +10,6 @@ import {
   FossilType,
 } from '../types';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
-import { getImageUrl } from '../utils/imageUtils';
 
 /**
  * WU5 — Expert fossil edit page.
@@ -252,30 +252,14 @@ export const ExpertFossilEdit: React.FC = () => {
 
       <form onSubmit={handleSave} className="grid md:grid-cols-2 gap-6">
         {/* Read-only photo gallery */}
-        <div className="card">
-          <h2 className="text-lg font-semibold text-earth-700 mb-4 flex items-center space-x-2">
-            <ImageIcon className="w-5 h-5" />
-            <span>Fotografía</span>
-          </h2>
-          {fossil.images && fossil.images.length > 0 ? (
-            <div className="space-y-3">
-              {fossil.images.map((img, idx) => (
-                <img
-                  key={img.id || idx}
-                  src={getImageUrl(img.imagePath)}
-                  alt={`${fossil.fossilType} - imagen ${idx + 1}`}
-                  className="w-full h-72 object-cover rounded-xl"
-                />
-              ))}
-            </div>
-          ) : (
+        {fossil.images && fossil.images.length > 0 ? (
+          <ImageCarousel images={fossil.images} title={fossil.fossilType} />
+        ) : (
+          <div className="card">
+            <h2 className="text-lg font-semibold text-earth-700 mb-4">Fotografía</h2>
             <p className="text-stone-500">Sin imagen</p>
-          )}
-          <p className="text-xs text-stone-500 mt-3">
-            La fotografía fue subida por el ciudadano. El experto no puede
-            reemplazarla desde esta vista.
-          </p>
-        </div>
+          </div>
+        )}
 
         {/* Editable fields */}
         <div className="space-y-4">
