@@ -24,9 +24,9 @@ Chain strategy: stacked-to-main
 - [x] 1.2 `frontend/src/types/index.ts`: drop `expertObservations?`; add `Validation`; add `validations?` + `era?` on `FossilRecord`; `tsc --noEmit` passes in both
 
 ## Phase 2: Backend Core (WU2)
-- [ ] 2.1 Rewrite `approveFossil(id, expertId, comment?)` in `fossil.service.ts`: `prisma.$transaction([update status, create Validation])`
-- [ ] 2.2 Rewrite `rejectFossil(id, expertId, comment)`; enforce non-empty `comment`; drop `expertObservations` writes
-- [ ] 2.3 `expert.controller.ts`: `AuthRequest` typing, pass `req.userId` as `expertId`, read `comment` (not `observations`), `400` on missing reject comment; `tsc --noEmit` clean
+- [x] 2.1 Rewrite `approveFossil(id, expertId, comment?)` in `fossil.service.ts`: `prisma.$transaction([update status, create Validation])`
+- [x] 2.2 Rewrite `rejectFossil(id, expertId, comment)`; enforce non-empty `comment`; drop `expertObservations` writes
+- [x] 2.3 `expert.controller.ts`: `AuthRequest` typing, pass `req.userId` as `expertId`, read `comment` (not `observations`), `400` on missing reject comment; `tsc --noEmit` clean
 
 ## Phase 3: Backend New Endpoints (WU3)
 - [ ] 3.1 Add `getStats` (Promise.all of 3 `fossilRecord.count`) and `editFossil` (gated on `status === 'PENDIENTE'`) in `expert.controller.ts`
