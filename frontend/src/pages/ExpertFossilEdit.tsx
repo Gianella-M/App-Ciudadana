@@ -258,11 +258,16 @@ export const ExpertFossilEdit: React.FC = () => {
             <span>Fotografía</span>
           </h2>
           {fossil.images && fossil.images.length > 0 ? (
-            <img
-              src={getImageUrl(fossil.images[0].imagePath)}
-              alt={fossil.fossilType}
-              className="w-full h-72 object-cover rounded-xl"
-            />
+            <div className="space-y-3">
+              {fossil.images.map((img, idx) => (
+                <img
+                  key={img.id || idx}
+                  src={getImageUrl(img.imagePath)}
+                  alt={`${fossil.fossilType} - imagen ${idx + 1}`}
+                  className="w-full h-72 object-cover rounded-xl"
+                />
+              ))}
+            </div>
           ) : (
             <p className="text-stone-500">Sin imagen</p>
           )}
