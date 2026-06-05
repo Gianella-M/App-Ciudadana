@@ -39,6 +39,17 @@ export type PlaceType = 'EDIFICIO' | 'PARQUE' | 'CALLE' | 'PLAZA' | 'CONSTRUCCIO
 
 export type AgeRange = "AGE_18_25" | "AGE_26_35" | "AGE_36_45" | "AGE_46_55" | "AGE_56_65" | "AGE_65_PLUS";
 
+export type Era = 'PRECAMBRICO' | 'PALEOZOICO' | 'MESOZOICO' | 'CENOZOICO';
+
+export interface Validation {
+  id: string;
+  fossilId: string;
+  expertId: string;
+  status: ApprovalStatus;
+  comment?: string | null;
+  validatedAt: string;
+}
+
 export interface FossilRecord {
   id: string;
   userId: string;
@@ -52,13 +63,14 @@ export interface FossilRecord {
   address: string;
   buildingRelation: string;
   fossilType: FossilType;
+  era?: Era;
   internetConsultation: boolean;
   materialType: MaterialType;
   imagePath: string;
   comments?: string;
   consent: boolean;
   status: ApprovalStatus;
-  expertObservations?: string;
+  validations?: Validation[];
   createdAt: string;
   updatedAt: string;
 }
