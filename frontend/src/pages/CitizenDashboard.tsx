@@ -46,8 +46,54 @@ export const CitizenDashboard: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-stone-600">Bienvenido de nuevo, {user?.name}</p>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-earth-800 via-earth-700 to-stone-800 p-8 md:p-12 shadow-2xl">
+        {/* Decorative organic shapes */}
+        <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-earth-600/20 blur-3xl animate-pulse" />
+        <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-nature-600/15 blur-2xl" />
+        
+        {/* Subtle texture overlay */}
+        <div className="absolute inset-0 opacity-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMSIvPgo8L3N2Zz4=')]" />
+        
+        <div className="relative z-10">
+          <div className="flex items-start justify-between flex-wrap gap-4">
+            <div className="space-y-3">
+              <p className="text-earth-200 text-sm font-medium tracking-widest uppercase">
+                Ciencia Ciudadana
+              </p>
+              <h1 className="text-3xl md:text-5xl font-bold text-white leading-tight">
+                Bienvenido de nuevo,
+                <span className="block text-nature-300 mt-1">{user?.name}</span>
+              </h1>
+              <p className="text-earth-100/80 max-w-lg text-base md:text-lg leading-relaxed">
+                Tu contribución ayuda a preservar el patrimonio geológico de la ciudad. 
+                Cada hallazgo cuenta una historia de millones de años.
+              </p>
+            </div>
+            
+            {/* Animated decorative element */}
+            <div className="hidden md:block relative">
+              <div className="w-24 h-24 rounded-full border-2 border-nature-400/30 flex items-center justify-center animate-spin" style={{ animationDuration: '20s' }}>
+                <div className="w-16 h-16 rounded-full border border-earth-400/40 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-nature-500/40" />
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Stats summary bar */}
+          <div className="mt-8 flex flex-wrap gap-4">
+            <div className="bg-white/10 backdrop-blur-sm rounded-2xl px-6 py-3 border border-white/10">
+              <span className="text-2xl font-bold text-white">{stats.total}</span>
+              <span className="text-earth-200 text-sm ml-2">hallazgos registrados</span>
+            </div>
+            {stats.approved > 0 && (
+              <div className="bg-nature-500/20 backdrop-blur-sm rounded-2xl px-6 py-3 border border-nature-400/20">
+                <span className="text-2xl font-bold text-nature-300">{stats.approved}</span>
+                <span className="text-nature-200 text-sm ml-2">aprobados</span>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
