@@ -8,12 +8,20 @@ export const Navbar: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const getDashboardPath = () => {
+    if (!isAuthenticated) return '/';
+    if (user?.role === 'SUPER_ADMIN') return '/dashboard/admin';
+    if (user?.role === 'EXPERTO') return '/dashboard/expert';
+    if (user?.role === 'OPERADOR') return '/dashboard/operator';
+    return '/dashboard/citizen';
+  };
+
   return (
     <nav className="bg-earth-700 text-white shadow-large sticky top-0 z-40">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center space-x-8">
-            <Link to="/" className="text-xl font-bold flex items-center space-x-2 hover:text-earth-200 transition-colors">
+            <Link to={getDashboardPath()} className="text-xl font-bold flex items-center space-x-2 hover:text-earth-200 transition-colors">
               <img 
                 src="/logo-fondo-blanco.webp" 
                 alt="Fósiles Urbanos" 
