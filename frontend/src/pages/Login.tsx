@@ -46,7 +46,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center pt-24 pb-12 relative overflow-hidden">
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-br from-earth-800 via-earth-700 to-stone-900" />
       <div className="absolute inset-0 opacity-20">
