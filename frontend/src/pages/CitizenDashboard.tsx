@@ -79,20 +79,6 @@ export const CitizenDashboard: React.FC = () => {
               </div>
             </div>
           </div>
-          
-          {/* Stats summary bar */}
-          <div className="mt-8 flex flex-wrap gap-4">
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl px-6 py-3 border border-white/10">
-              <span className="text-2xl font-bold text-white">{stats.total}</span>
-              <span className="text-earth-200 text-sm ml-2">hallazgos registrados</span>
-            </div>
-            {stats.approved > 0 && (
-              <div className="bg-nature-500/20 backdrop-blur-sm rounded-2xl px-6 py-3 border border-nature-400/20">
-                <span className="text-2xl font-bold text-nature-300">{stats.approved}</span>
-                <span className="text-nature-200 text-sm ml-2">aprobados</span>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 
