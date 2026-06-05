@@ -47,7 +47,6 @@ export const CitizenDashboard: React.FC = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="section-title">Mi Panel</h1>
         <p className="text-stone-600">Bienvenido de nuevo, {user?.name}</p>
       </div>
 
