@@ -30,7 +30,7 @@ export const Navbar: React.FC = () => {
               {isAuthenticated && (
                 <>
                   <NavLink to="/dashboard" icon={<LayoutDashboard className="w-4 h-4" />}>
-                    Dashboard
+                    {user?.role === 'CIUDADANO' ? 'Mis Hallazgos' : 'Dashboard'}
                   </NavLink>
                   <NavLink to="/fossil-form" icon={<Plus className="w-4 h-4" />}>
                     Nuevo Hallazgo
@@ -94,7 +94,7 @@ export const Navbar: React.FC = () => {
               {isAuthenticated ? (
                 <>
                   <MobileNavLink to="/dashboard" onClick={() => setMobileMenuOpen(false)}>
-                    Dashboard
+                    {user?.role === 'CIUDADANO' ? 'Mis Hallazgos' : 'Dashboard'}
                   </MobileNavLink>
                   <MobileNavLink to="/fossil-form" onClick={() => setMobileMenuOpen(false)}>
                     Nuevo Hallazgo
