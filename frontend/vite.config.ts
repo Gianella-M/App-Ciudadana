@@ -1,3 +1,4 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -5,6 +6,17 @@ import path from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  // WU4: add Vitest config so React component tests can run.
+  // - environment: jsdom so the DOM exists for render() and @testing-library.
+  // - setupFiles: register @testing-library/jest-dom matchers
+  //   (toBeInTheDocument, toHaveTextContent, ...) and call cleanup() after
+  //   each test so DOM nodes do not leak between tests.
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
+    globals: false,
+    css: false,
+  },
   plugins: [
     react(),
     VitePWA({

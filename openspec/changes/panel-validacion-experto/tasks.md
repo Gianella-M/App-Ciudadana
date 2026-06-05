@@ -34,11 +34,11 @@ Chain strategy: stacked-to-main
 - [x] 3.3 `tsc --noEmit` clean; curl `/api/experts/stats` returns `{ pending, approved, rejected }`
 
 ## Phase 4: Frontend Dashboard + Card (WU4)
-- [ ] 4.1 `ExpertDashboard.tsx`: `fossilService.getFossils()` → `expertService.getPendingFossils()` + `getStats()`; stats bound to `getStats()` (no client `.filter()`)
-- [ ] 4.2 `FossilCard.tsx`: add `expertMode`, `onApprove`, `onReject`, `onEdit` props; render Approve/Reject/Edit buttons
-- [ ] 4.3 Wire approve/reject → `expertService.approveFossil` / `rejectFossil`; refresh on success; block reject w/ empty comment; `onEdit` → `navigate('/dashboard/expert/fossils/:id/edit')`
-- [ ] 4.4 In `expertService.ts`: rename body `observations`→`comment`; add `getStats()` + `editFossil(id, data)`
-- [ ] 4.5 `tsc --noEmit` + `npm run lint` in `frontend/` clean
+- [x] 4.1 `ExpertDashboard.tsx`: `fossilService.getFossils()` → `expertService.getPendingFossils()` + `getStats()`; stats bound to `getStats()` (no client `.filter()`)
+- [x] 4.2 `FossilCard.tsx`: add `expertMode`, `onApprove`, `onReject`, `onEdit` props; render Approve/Reject/Edit buttons
+- [x] 4.3 Wire approve/reject → `expertService.approveFossil` / `rejectFossil`; refresh on success; block reject w/ empty comment; `onEdit` → `navigate('/dashboard/expert/fossils/:id/edit')`
+- [x] 4.4 In `expertService.ts`: rename body `observations`→`comment`; add `getStats()` + `editFossil(id, data)`
+- [x] 4.5 `tsc --noEmit` + `npm run lint` in `frontend/` clean
 
 ## Phase 5: Frontend Edit Page (WU5)
 - [ ] 5.1 Create `frontend/src/pages/ExpertFossilEdit.tsx`: form (`title`, `description`, `fossilType`, `era`, `buildingRelation`, `latitude`, `longitude`) + photo gallery; pre-fill from `getFossilById(id)`; on submit call `editFossil`; navigate to `/dashboard/expert`
