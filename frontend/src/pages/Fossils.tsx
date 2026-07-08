@@ -28,8 +28,7 @@ export const Fossils: React.FC = () => {
   const loadFossils = async () => {
     try {
       const response = await fossilService.getFossils(1, 100);
-      const paginatedData = (response as any).data;
-      setFossils(paginatedData.data || []);
+      setFossils(response.data || []);
     } catch (err: any) {
       setError('Error al cargar los fósiles');
       setFossils([]);

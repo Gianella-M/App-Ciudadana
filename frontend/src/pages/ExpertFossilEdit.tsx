@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, AlertCircle, CheckCircle } from 'lucide-react';
 import { expertService } from '../services/expertService';
 import { ImageCarousel } from '../components/ImageCarousel';
+import { Modal } from '../components/ui/Modal';
 import {
   ApprovalStatus,
+  BuildingRelation,
   Era,
   FossilRecord,
   FossilType,
@@ -41,27 +43,33 @@ export const ExpertFossilEdit: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [saveSuccess, setSaveSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showNoChangesBanner, setShowNoChangesBanner] = useState(false);
 
   // Form state — bound to the editable fields.
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [fossilType, setFossilType] = useState<FossilType>('DESCONOCIDO');
   const [era, setEra] = useState<Era | ''>('');
-  const [buildingRelation, setBuildingRelation] = useState<string>('');
+  const [buildingRelation, setBuildingRelation] = useState<BuildingRelation | ''>('');
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
     setLoading(true);
     setLoadError('');
+    setSaveSuccess(false);
+    setShowNoChangesBanner(false);
     expertService
       .getFossilById(id)
       .then((data) => {
         if (cancelled) return;
         setFossil(data);
-        setTitle(data.name);
-        setDescription(data.comments ?? '');
+        setTitle(data.title);
+        setDescription(data.description ?? '');
         setFossilType(data.fossilType);
         setEra(data.era ?? '');
         setBuildingRelation(data.buildingRelation ?? '');
@@ -80,35 +88,83 @@ export const ExpertFossilEdit: React.FC = () => {
     };
   }, [id]);
 
+  const hasChanges = () => {
+    if (!fossil) return false;
+    return (
+      title !== fossil.title ||
+      description !== (fossil.description ?? '') ||
+      fossilType !== fossil.fossilType ||
+      era !== (fossil.era ?? '') ||
+      buildingRelation !== (fossil.buildingRelation ?? '')
+    );
+  };
+
   const handleSave = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!id) return;
-      setSaveError('');
-      setSubmitting(true);
-      try {
-        await expertService.editFossil(id, {
-          name: title,
-          comments: description || undefined,
-          fossilType,
-          era: era === '' ? undefined : (era as Era),
-          buildingRelation,
-        } as Partial<FossilRecord>);
-        navigate('/dashboard/expert');
-      } catch (err: unknown) {
-        const message =
-          err instanceof Error ? err.message : 'Error al guardar los cambios';
-        setSaveError(message);
-      } finally {
-        setSubmitting(false);
+      
+      // Check if there are changes
+      if (!hasChanges()) {
+        setShowNoChangesBanner(true);
+        setTimeout(() => setShowNoChangesBanner(false), 3000);
+        return;
       }
+      
+      // Show confirmation modal
+      setShowSaveModal(true);
     },
-    [id, title, description, fossilType, era, buildingRelation, navigate],
+    [id, fossil, title, description, fossilType, era, buildingRelation],
   );
 
+  const handleConfirmSave = useCallback(async () => {
+    if (!id) return;
+    setShowSaveModal(false);
+    setSaveError('');
+    setSaveSuccess(false);
+    setSubmitting(true);
+    try {
+      await expertService.editFossil(id, {
+        title,
+        description: description || undefined,
+        fossilType,
+        era: era === '' ? undefined : (era as Era),
+        buildingRelation,
+      } as Partial<FossilRecord>);
+      setSaveSuccess(true);
+      setTimeout(() => {
+        setSaveSuccess(false);
+        navigate('/dashboard/expert');
+      }, 2000);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Error al guardar los cambios';
+      setSaveError(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }, [id, title, description, fossilType, era, buildingRelation, navigate]);
+
+  const handleCancelSave = useCallback(() => {
+    setShowSaveModal(false);
+  }, []);
+
   const handleCancel = useCallback(() => {
+    if (hasChanges()) {
+      setShowCancelModal(true);
+    } else {
+      navigate('/dashboard/expert');
+    }
+  }, [navigate, fossil, title, description, fossilType, era, buildingRelation]);
+
+  const handleConfirmCancel = useCallback(() => {
+    setShowCancelModal(false);
     navigate('/dashboard/expert');
   }, [navigate]);
+
+  const handleContinueEditing = useCallback(() => {
+    setShowCancelModal(false);
+  }, []);
 
   if (loading) {
     return (
@@ -200,7 +256,25 @@ export const ExpertFossilEdit: React.FC = () => {
         <div className="card border-red-300 bg-red-50">
           <div className="flex items-center space-x-2 text-red-700">
             <AlertCircle className="w-5 h-5" />
-            <p>{saveError}</p>
+            <p>No fue posible guardar los cambios.</p>
+          </div>
+        </div>
+      )}
+
+      {saveSuccess && (
+        <div className="card border-green-300 bg-green-50">
+          <div className="flex items-center space-x-2 text-green-700">
+            <CheckCircle className="w-5 h-5" />
+            <p>Hallazgo actualizado correctamente.</p>
+          </div>
+        </div>
+      )}
+
+      {showNoChangesBanner && (
+        <div className="card border-amber-300 bg-amber-50">
+          <div className="flex items-center space-x-2 text-amber-700">
+            <AlertCircle className="w-5 h-5" />
+            <p>No hay cambios para guardar.</p>
           </div>
         </div>
       )}
@@ -233,7 +307,7 @@ export const ExpertFossilEdit: React.FC = () => {
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="input w-full"
+              className="input-field w-full"
               required
             />
           </div>
@@ -249,7 +323,7 @@ export const ExpertFossilEdit: React.FC = () => {
               id="fossil-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="input w-full h-28"
+              className="input-field w-full h-28"
             />
           </div>
 
@@ -265,7 +339,7 @@ export const ExpertFossilEdit: React.FC = () => {
                 id="fossil-type"
                 value={fossilType}
                 onChange={(e) => setFossilType(e.target.value as FossilType)}
-                className="input w-full"
+                className="input-field w-full"
               >
                 <option value="MOLUSCO">Molusco</option>
                 <option value="VEGETAL">Vegetal</option>
@@ -286,7 +360,7 @@ export const ExpertFossilEdit: React.FC = () => {
                 id="fossil-era"
                 value={era}
                 onChange={(e) => setEra(e.target.value as Era | '')}
-                className="input w-full"
+                className="input-field w-full"
               >
                 <option value="">— Sin especificar —</option>
                 <option value="PRECAMBRICO">Precámbrico</option>
@@ -304,13 +378,19 @@ export const ExpertFossilEdit: React.FC = () => {
             >
               Relación con el edificio
             </label>
-            <input
+            <select
               id="fossil-building"
-              type="text"
               value={buildingRelation}
-              onChange={(e) => setBuildingRelation(e.target.value)}
-              className="input w-full"
-            />
+              onChange={(e) => setBuildingRelation(e.target.value as BuildingRelation | '')}
+              className="input-field w-full"
+            >
+              <option value="">— Sin especificar —</option>
+              <option value="PROPIETARIO">Propietario</option>
+              <option value="INQUILINO">Inquilino</option>
+              <option value="VECINO">Vecino</option>
+              <option value="TRANSEUNTE">Transeúnte</option>
+              <option value="OTRO">Otro</option>
+            </select>
           </div>
 
           {/* Coordinates are read-only here. The expert can see them in
@@ -340,6 +420,61 @@ export const ExpertFossilEdit: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Cancel confirmation modal */}
+      <Modal
+        isOpen={showCancelModal}
+        onClose={handleContinueEditing}
+        title="Descartar cambios"
+      >
+        <div className="space-y-4">
+          <p className="text-stone-700">
+            Existen cambios sin guardar. ¿Desea descartarlos?
+          </p>
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={handleContinueEditing}
+              className="btn-secondary flex-1"
+            >
+              Continuar editando
+            </button>
+            <button
+              onClick={handleConfirmCancel}
+              className="btn-danger flex-1"
+            >
+              Descartar cambios
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Save confirmation modal */}
+      <Modal
+        isOpen={showSaveModal}
+        onClose={handleCancelSave}
+        title="Confirmar cambios"
+      >
+        <div className="space-y-4">
+          <p className="text-stone-700">
+            ¿Desea guardar los cambios realizados en este hallazgo?
+          </p>
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={handleCancelSave}
+              className="btn-secondary flex-1"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleConfirmSave}
+              disabled={submitting}
+              className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {submitting ? 'Guardando...' : 'Guardar cambios'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
@@ -356,7 +491,7 @@ const ReadOnlySummary: React.FC<{ fossil: FossilRecord }> = ({ fossil }) => (
     <dl className="grid grid-cols-2 gap-3 text-sm">
       <div>
         <dt className="font-semibold text-stone-600">Título</dt>
-        <dd>{fossil.name}</dd>
+        <dd>{fossil.title}</dd>
       </div>
       <div>
         <dt className="font-semibold text-stone-600">Tipo</dt>

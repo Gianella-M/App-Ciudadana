@@ -8,3 +8,10 @@ export const getImageUrl = (imagePath: string): string => {
   const baseUrl = apiUrl.replace(/\/api\/?$/, '');
   return `${baseUrl}/uploads/${imagePath}`;
 };
+
+/**
+ * Returns the placeholder image URL for fossils without images.
+ */
+export const getPlaceholderImageUrl = (): string => {
+  return '/placeholder-fossil.png';
+};

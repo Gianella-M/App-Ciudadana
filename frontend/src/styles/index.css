@@ -24,9 +24,13 @@
   .btn-success {
     @apply px-6 py-3 bg-nature-600 text-white rounded-xl hover:bg-nature-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md;
   }
-  
+
+  .btn-nature {
+    @apply px-6 py-3 bg-nature-600 text-white rounded-xl hover:bg-nature-700 transition-all duration-200 font-medium shadow-sm hover:shadow-md;
+  }
+
   .input-field {
-    @apply w-full px-4 py-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-earth-500 focus:border-transparent outline-none transition-all shadow-sm;
+    @apply w-full px-4 py-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-earth-500 focus:border-transparent outline-none transition-all shadow-sm bg-white focus:font-semibold;
   }
   
   .card {

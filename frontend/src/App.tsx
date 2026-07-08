@@ -10,6 +10,7 @@ import { MapView } from './pages/MapView';
 import { MyFossils } from './pages/MyFossils';
 import { Fossils } from './pages/Fossils';
 import { FossilDetail } from './pages/FossilDetail';
+import { Catalog } from './pages/Catalog';
 import { Profile } from './pages/Profile';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ExpertDashboard } from './pages/ExpertDashboard';
@@ -27,6 +28,7 @@ function App() {
             <Route path="/login" element={<MainLayout fullWidth><Login /></MainLayout>} />
             <Route path="/register" element={<MainLayout fullWidth><Register /></MainLayout>} />
             <Route path="/map" element={<MainLayout><MapView /></MainLayout>} />
+            <Route path="/catalog" element={<MainLayout><Catalog /></MainLayout>} />
             <Route path="/fossils" element={<MainLayout><Fossils /></MainLayout>} />
             <Route path="/fossils/:id" element={<MainLayout><FossilDetail /></MainLayout>} />
             

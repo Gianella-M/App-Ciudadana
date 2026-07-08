@@ -4,6 +4,7 @@ import { fossilService } from '../services/fossilService';
 import { FossilRecord } from '../types';
 import { MapPin, Calendar, User, FileText, CheckCircle, XCircle, Clock, ArrowLeft, Map as MapIcon } from 'lucide-react';
 import { ImageCarousel } from '../components/ImageCarousel';
+import { Tooltip } from '../components/ui/Tooltip';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { DivIcon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -96,6 +97,18 @@ export const FossilDetail: React.FC = () => {
     }
   };
 
+  const getStatusTooltip = (status: string) => {
+    switch (status) {
+      case 'APROBADO':
+        return 'Este hallazgo fue revisado y aprobado por un experto del proyecto. La información fue validada y forma parte del catálogo público.';
+      case 'RECHAZADO':
+        return 'Este hallazgo fue revisado por un experto y no cumplió los criterios necesarios para su validación.';
+      case 'PENDIENTE':
+      default:
+        return 'Este hallazgo aún se encuentra en proceso de revisión por parte de un experto.';
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -122,15 +135,17 @@ export const FossilDetail: React.FC = () => {
       <div className="flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center space-x-2 text-stone-600 hover:text-earth-600 transition-colors"
+          className="btn-secondary inline-flex items-center space-x-2"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-4 h-4" />
           <span>Volver</span>
         </button>
-        <div className={`flex items-center space-x-2 px-4 py-2 rounded-lg border ${getStatusColor(fossil.status)}`}>
-          {getStatusIcon(fossil.status)}
-          <span className="font-medium">{fossil.status}</span>
-        </div>
+        <Tooltip content={getStatusTooltip(fossil.status)} position="bottom">
+          <div className={`flex items-center space-x-2 px-4 py-2 rounded-lg border ${getStatusColor(fossil.status)}`}>
+            {getStatusIcon(fossil.status)}
+            <span className="font-medium">{fossil.status}</span>
+          </div>
+        </Tooltip>
       </div>
 
       <div className="card">

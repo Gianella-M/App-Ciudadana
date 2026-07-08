@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { registerUser, loginUser, getUserProfile } from '../services/auth.service';
+import { registerUser, loginUser, getUserProfile, updateUserProfile, changePassword } from '../services/auth.service';
 import { UserRole } from '@prisma/client';
 
 export const register = async (req: Request, res: Response) => {
@@ -28,5 +28,25 @@ export const getProfile = async (req: any, res: Response) => {
     res.json({ success: true, data: user });
   } catch (error: any) {
     res.status(404).json({ success: false, message: error.message });
+  }
+};
+
+export const updateProfile = async (req: any, res: Response) => {
+  try {
+    const { name, email } = req.body;
+    const user = await updateUserProfile(req.userId, { name, email });
+    res.json({ success: true, data: user });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+export const changePasswordController = async (req: any, res: Response) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const result = await changePassword(req.userId, currentPassword, newPassword);
+    res.json({ success: true, data: result });
+  } catch (error: any) {
+    res.status(400).json({ success: false, message: error.message });
   }
 };

@@ -26,4 +26,9 @@ export const authService = {
     const response = await api.put<{ success: boolean; data: User }>('/auth/profile', data);
     return response.data.data;
   },
+
+  async changePassword(data: { currentPassword: string; newPassword: string }): Promise<{ success: boolean }> {
+    const response = await api.post<{ success: boolean; data: { success: boolean } }>('/auth/change-password', data);
+    return response.data.data;
+  },
 };

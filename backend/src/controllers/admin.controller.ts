@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import * as adminService from '../services/admin.service';
 
 export const getStats = async (req: Request, res: Response) => {

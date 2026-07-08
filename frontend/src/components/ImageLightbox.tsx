@@ -1,7 +1,7 @@
 import React, { useEffect, useCallback } from 'react';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FossilImage } from '../types';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, getPlaceholderImageUrl } from '../utils/imageUtils';
 
 interface ImageLightboxProps {
   images: FossilImage[];
@@ -53,6 +53,8 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
 
   const current = images[currentIndex];
   const showControls = total > 1;
+  const isPlaceholder = current.id === 'placeholder';
+  const imageSrc = isPlaceholder ? getPlaceholderImageUrl() : getImageUrl(current.imagePath);
 
   return (
     <div 
@@ -74,9 +76,12 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <img
-          src={getImageUrl(current.imagePath)}
+          src={imageSrc}
           alt={`${title} - imagen ${currentIndex + 1}`}
           className="max-w-full max-h-[80vh] object-contain rounded-lg"
+          onError={(e) => {
+            e.currentTarget.src = getPlaceholderImageUrl();
+          }}
         />
         
         {/* Caption */}
@@ -115,21 +120,28 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
       {/* Thumbnail strip */}
       {showControls && total > 1 && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 px-4 py-2 bg-black/50 rounded-full overflow-x-auto max-w-[90vw]">
-          {images.map((img, idx) => (
-            <button
-              key={img.id || idx}
-              onClick={(e) => { e.stopPropagation(); onNavigate(idx); }}
-              className={`flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 transition-colors ${
-                idx === currentIndex ? 'border-nature-400' : 'border-transparent hover:border-white/50'
-              }`}
-            >
-              <img
-                src={getImageUrl(img.imagePath)}
-                alt={`Miniatura ${idx + 1}`}
-                className="w-full h-full object-cover"
-              />
-            </button>
-          ))}
+          {images.map((img, idx) => {
+            const isImgPlaceholder = img.id === 'placeholder';
+            const thumbSrc = isImgPlaceholder ? getPlaceholderImageUrl() : getImageUrl(img.imagePath);
+            return (
+              <button
+                key={img.id || idx}
+                onClick={(e) => { e.stopPropagation(); onNavigate(idx); }}
+                className={`flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 transition-colors ${
+                  idx === currentIndex ? 'border-nature-400' : 'border-transparent hover:border-white/50'
+                }`}
+              >
+                <img
+                  src={thumbSrc}
+                  alt={`Miniatura ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.src = getPlaceholderImageUrl();
+                  }}
+                />
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

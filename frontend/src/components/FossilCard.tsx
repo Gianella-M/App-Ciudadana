@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, MapPin, Calendar, User as UserIcon, ChevronDown, ChevronUp } from 'lucide-react';
 import { FossilRecord, ApprovalStatus } from '../types';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, getPlaceholderImageUrl } from '../utils/imageUtils';
+import { Modal } from './ui/Modal';
 
 interface FossilCardProps {
   fossil: FossilRecord;
@@ -37,15 +38,20 @@ export const FossilCard: React.FC<FossilCardProps> = ({
 }) => {
   const navigate = useNavigate();
 
-  // --- UI state (inline reject form + expand/collapse of detail fields) ---
+  // --- UI state (inline reject form + expand/collapse of detail fields + confirmation modals) ---
   const [expanded, setExpanded] = useState(false);
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectComment, setRejectComment] = useState('');
+  const [showApproveModal, setShowApproveModal] = useState(false);
+  const [showRejectConfirmModal, setShowRejectConfirmModal] = useState(false);
 
   // Imagen primaria: la marcada como isPrimary, o la primera como fallback
   // (mantiene compatibilidad con fósiles sin el flag).
   const primaryImage =
     fossil.images?.find((img) => img.isPrimary) ?? fossil.images?.[0];
+
+  // URL de la imagen a mostrar: usa placeholder si no hay imágenes
+  const displayImageSrc = primaryImage ? getImageUrl(primaryImage.imagePath) : getPlaceholderImageUrl();
 
   const getStatusBadge = (status: ApprovalStatus) => {
     switch (status) {
@@ -69,12 +75,27 @@ export const FossilCard: React.FC<FossilCardProps> = ({
     // here on the card and confirms.
     setShowRejectForm((prev) => !prev);
     // Clear any leftover comment from a previous open of the form.
-    setRejectComment('');
+    if (!showRejectForm) {
+      setRejectComment('');
+    }
   };
 
   const handleCancelReject = () => {
     setShowRejectForm(false);
     setRejectComment('');
+  };
+
+  const handleApproveClick = () => {
+    setShowApproveModal(true);
+  };
+
+  const handleConfirmApprove = () => {
+    setShowApproveModal(false);
+    void onApprove?.(fossil.id);
+  };
+
+  const handleCancelApprove = () => {
+    setShowApproveModal(false);
   };
 
   const handleConfirmReject = () => {
@@ -85,6 +106,13 @@ export const FossilCard: React.FC<FossilCardProps> = ({
       // handler programmatically.
       return;
     }
+    // Show confirmation modal before executing reject
+    setShowRejectConfirmModal(true);
+  };
+
+  const handleConfirmRejectFinal = () => {
+    const trimmed = rejectComment.trim();
+    setShowRejectConfirmModal(false);
     void onRejectInline?.(fossil.id, trimmed);
     // Optimistic close: the parent (dashboard) will remove the card
     // from the list as soon as the API resolves. We reset local state
@@ -93,18 +121,24 @@ export const FossilCard: React.FC<FossilCardProps> = ({
     setRejectComment('');
   };
 
+  const handleCancelRejectConfirm = () => {
+    setShowRejectConfirmModal(false);
+    // Keep the comment written, don't clear it
+  };
+
   const isRejectDisabled = rejectComment.trim().length === 0;
 
   return (
     <div className="card group">
       <div className="relative">
-        {primaryImage && (
-          <img
-            src={getImageUrl(primaryImage.imagePath)}
-            alt={fossil.title}
-            className="w-full h-48 object-cover rounded-t-xl group-hover:scale-105 transition-transform duration-300"
-          />
-        )}
+        <img
+          src={displayImageSrc}
+          alt={fossil.title}
+          className="w-full h-48 object-cover rounded-t-xl group-hover:scale-105 transition-transform duration-300"
+          onError={(e) => {
+            e.currentTarget.src = getPlaceholderImageUrl();
+          }}
+        />
         {showStatus && (
           <div className="absolute top-3 right-3">
             {getStatusBadge(fossil.status)}
@@ -203,7 +237,7 @@ export const FossilCard: React.FC<FossilCardProps> = ({
             </button>
             <div className="grid grid-cols-2 gap-2">
               <button
-                onClick={() => onApprove?.(fossil.id)}
+                onClick={handleApproveClick}
                 className="btn-nature flex items-center justify-center space-x-2"
               >
                 <span>Aprobar</span>
@@ -271,6 +305,84 @@ export const FossilCard: React.FC<FossilCardProps> = ({
           </button>
         )}
       </div>
+
+      {/* Approve confirmation modal */}
+      <Modal
+        isOpen={showApproveModal}
+        onClose={handleCancelApprove}
+        title="Confirmar aprobación"
+      >
+        <div className="space-y-4">
+          <p className="text-stone-700">
+            ¿Está seguro que desea aprobar este hallazgo?
+          </p>
+          <div className="bg-stone-50 rounded-lg p-3 space-y-2 text-sm">
+            <div>
+              <span className="font-semibold text-stone-600">Título: </span>
+              <span className="text-stone-800">{fossil.title}</span>
+            </div>
+            <div>
+              <span className="font-semibold text-stone-600">Ciudadano: </span>
+              <span className="text-stone-800">{fossil.user?.name || 'Anónimo'}</span>
+            </div>
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={handleCancelApprove}
+              className="btn-secondary flex-1"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleConfirmApprove}
+              className="btn-nature flex-1"
+            >
+              Aprobar
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Reject confirmation modal */}
+      <Modal
+        isOpen={showRejectConfirmModal}
+        onClose={handleCancelRejectConfirm}
+        title="Confirmar rechazo"
+      >
+        <div className="space-y-4">
+          <p className="text-stone-700">
+            ¿Está seguro que desea rechazar este hallazgo?
+          </p>
+          <div className="bg-stone-50 rounded-lg p-3 space-y-2 text-sm">
+            <div>
+              <span className="font-semibold text-stone-600">Título: </span>
+              <span className="text-stone-800">{fossil.title}</span>
+            </div>
+            <div>
+              <span className="font-semibold text-stone-600">Ciudadano: </span>
+              <span className="text-stone-800">{fossil.user?.name || 'Anónimo'}</span>
+            </div>
+            <div>
+              <span className="font-semibold text-stone-600">Motivo: </span>
+              <span className="text-stone-800">{rejectComment}</span>
+            </div>
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={handleCancelRejectConfirm}
+              className="btn-secondary flex-1"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleConfirmRejectFinal}
+              className="btn-danger flex-1"
+            >
+              Rechazar
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

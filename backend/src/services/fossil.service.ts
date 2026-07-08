@@ -276,6 +276,7 @@ export const getPendingFossils = async () => {
           email: true,
         },
       },
+      images: true,
     },
   });
 };

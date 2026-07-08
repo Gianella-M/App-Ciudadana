@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Image as ImageIcon, ZoomIn } from 'lucide-react';
 import { FossilImage } from '../types';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, getPlaceholderImageUrl } from '../utils/imageUtils';
 import { ImageLightbox } from './ImageLightbox';
 
 interface ImageCarouselProps {
@@ -13,10 +13,15 @@ interface ImageCarouselProps {
  * Carrusel de imágenes con navegación prev/next y soporte de teclado.
  * - Wrap-around: en la última imagen, "next" va a la primera.
  * - Si hay una sola imagen, oculta los controles.
- * - Si hay 0 imágenes, no se renderiza (responsabilidad del padre).
+ * - Si hay 0 imágenes, muestra una imagen placeholder.
  */
 export const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, title }) => {
-  const total = images.length;
+  // Si no hay imágenes, usar placeholder como si fuera una sola imagen
+  const displayImages = images.length === 0 
+    ? [{ id: 'placeholder', imagePath: '', isPrimary: true }] as FossilImage[]
+    : images;
+  
+  const total = displayImages.length;
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -24,8 +29,6 @@ export const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, title }) =
   useEffect(() => {
     setIndex((i) => Math.max(0, Math.min(i, total - 1)));
   }, [total]);
-
-  if (total === 0) return null;
 
   const goPrev = () => setIndex((i) => (i - 1 + total) % total);
   const goNext = () => setIndex((i) => (i + 1) % total);
@@ -40,8 +43,10 @@ export const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, title }) =
     }
   };
 
-  const current = images[index];
+  const current = displayImages[index];
   const showControls = total > 1;
+  const isPlaceholder = current.id === 'placeholder';
+  const imageSrc = isPlaceholder ? getPlaceholderImageUrl() : getImageUrl(current.imagePath);
 
   return (
     <>
@@ -64,14 +69,18 @@ export const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, title }) =
           aria-label="Carrusel de imágenes del fósil"
           onKeyDown={onKeyDown}
         >
-          <div 
-            className="relative cursor-pointer"
+          <div
+            className="relative cursor-pointer bg-stone-100 rounded-lg overflow-hidden"
             onClick={() => setLightboxOpen(true)}
+            style={{ minHeight: '384px' }}
           >
             <img
-              src={getImageUrl(current.imagePath)}
+              src={imageSrc}
               alt={`${title || 'Fósil'} - imagen ${index + 1}`}
-              className="rounded-lg w-full max-h-96 object-cover"
+              className="rounded-lg w-full h-96 object-contain"
+              onError={(e) => {
+                e.currentTarget.src = getPlaceholderImageUrl();
+              }}
             />
             {/* Zoom overlay */}
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-lg flex items-center justify-center">

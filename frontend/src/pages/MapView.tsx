@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { Eye, MapPin, Filter } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import 'leaflet/dist/leaflet.css';
-import { getImageUrl } from '../utils/imageUtils';
+import { getImageUrl, getPlaceholderImageUrl } from '../utils/imageUtils';
 
 // Custom marker icons based on status
 const createCustomIcon = (color: string) => {
@@ -47,6 +47,12 @@ export const MapView: React.FC = () => {
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus[]>([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [stats, setStats] = useState({
+    total: 0,
+    approved: 0,
+    pending: 0,
+    rejected: 0,
+  });
 
   useEffect(() => {
     loadFossils();
@@ -57,12 +63,24 @@ export const MapView: React.FC = () => {
       const canViewAll = isExpert() || isSuperAdmin();
       if (canViewAll) {
         const response = await fossilService.getFossils(1, 100);
-        const paginatedData = (response as any).data;
-        setFossils(paginatedData.data || []);
+        const fossils = response.data || [];
+        setFossils(fossils);
+        setStats({
+          total: fossils.length,
+          approved: fossils.filter((f: FossilRecord) => f.status === 'APROBADO').length,
+          pending: fossils.filter((f: FossilRecord) => f.status === 'PENDIENTE').length,
+          rejected: fossils.filter((f: FossilRecord) => f.status === 'RECHAZADO').length,
+        });
       } else {
         const response = await fossilService.getApprovedFossils();
         const fossils = Array.isArray(response) ? response : (response as any).data || [];
         setFossils(fossils);
+        setStats({
+          total: fossils.length,
+          approved: fossils.length,
+          pending: 0,
+          rejected: 0,
+        });
       }
     } catch (err: any) {
       setError('Error al cargar los fósiles');
@@ -127,20 +145,31 @@ export const MapView: React.FC = () => {
             <div className="flex items-center space-x-4 bg-white rounded-xl p-4 shadow-sm">
               <div className="flex items-center space-x-2">
                 <div className="w-4 h-4 rounded-full bg-nature-500"></div>
-                <span className="text-sm text-stone-600">Aprobado</span>
+                <span className="text-sm text-stone-600">Aprobado ({stats.approved})</span>
               </div>
               <div className="flex items-center space-x-2">
                 <div className="w-4 h-4 rounded-full bg-amber-500"></div>
-                <span className="text-sm text-stone-600">Pendiente</span>
+                <span className="text-sm text-stone-600">Pendiente ({stats.pending})</span>
               </div>
               <div className="flex items-center space-x-2">
                 <div className="w-4 h-4 rounded-full bg-red-500"></div>
-                <span className="text-sm text-stone-600">Rechazado</span>
+                <span className="text-sm text-stone-600">Rechazado ({stats.rejected})</span>
               </div>
             </div>
           </div>
         )}
       </div>
+
+      {!canViewAllStatuses && (
+        <div className="card-plain">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+              <div className="w-4 h-4 rounded-full bg-nature-500"></div>
+              <span className="text-sm text-stone-600">Aprobados ({stats.approved})</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {canViewAllStatuses && showFilters && (
         <div className="card-plain">
@@ -240,9 +269,19 @@ export const MapView: React.FC = () => {
                       <p><strong>Registrado por:</strong> {fossil.user?.name || 'Anónimo'}</p>
                       <p><strong>Estado:</strong> {fossil.status}</p>
                     </div>
-                    {popupImage && (
+                    {popupImage ? (
                       <img
                         src={getImageUrl(popupImage.imagePath)}
+                        alt={fossil.title}
+                        className="rounded-lg mb-3 w-full h-auto"
+                        style={{ maxHeight: '120px', objectFit: 'cover' }}
+                        onError={(e) => {
+                          e.currentTarget.src = getPlaceholderImageUrl();
+                        }}
+                      />
+                    ) : (
+                      <img
+                        src={getPlaceholderImageUrl()}
                         alt={fossil.title}
                         className="rounded-lg mb-3 w-full h-auto"
                         style={{ maxHeight: '120px', objectFit: 'cover' }}

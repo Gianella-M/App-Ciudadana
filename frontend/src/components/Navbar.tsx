@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { Home, LayoutDashboard, Plus, Menu, X } from 'lucide-react';
+import { Home, LayoutDashboard, Plus, Menu, X, Map, BookOpen } from 'lucide-react';
 import { UserDropdown } from './UserDropdown';
 
 export const Navbar: React.FC = () => {
@@ -23,15 +23,25 @@ export const Navbar: React.FC = () => {
             </div>
             
             <div className="hidden lg:flex items-center space-x-1">
-              {(!isAuthenticated || (user?.role !== 'CIUDADANO' && user?.role !== 'EXPERTO')) && (
-                <NavLink to="/" icon={<Home className="w-4 h-4" />}>
-                  Inicio
-                </NavLink>
-              )}
+              <NavLink to="/" icon={<Home className="w-4 h-4" />}>
+                Inicio
+              </NavLink>
+              <NavLink to="/catalog" icon={<BookOpen className="w-4 h-4" />}>
+                Catálogo
+              </NavLink>
               
               {isAuthenticated && (
                 <>
-                  <NavLink to="/dashboard" icon={<LayoutDashboard className="w-4 h-4" />}>
+                  <NavLink to="/map" icon={<Map className="w-4 h-4" />}>
+                    Mapa
+                  </NavLink>
+                  <NavLink to={
+                    user?.role === 'CIUDADANO' ? '/my-fossils' :
+                    user?.role === 'EXPERTO' ? '/dashboard/expert' :
+                    user?.role === 'SUPER_ADMIN' ? '/dashboard/admin' :
+                    user?.role === 'OPERADOR' ? '/dashboard/operator' :
+                    '/dashboard'
+                  } icon={<LayoutDashboard className="w-4 h-4" />}>
                     {user?.role === 'CIUDADANO' ? 'Mis Hallazgos' : 'Dashboard'}
                   </NavLink>
                   <NavLink to="/fossil-form" icon={<Plus className="w-4 h-4" />}>
@@ -89,15 +99,25 @@ export const Navbar: React.FC = () => {
         {mobileMenuOpen && (
           <div className="lg:hidden py-4 border-t border-earth-600">
             <div className="flex flex-col space-y-2">
-              {(!isAuthenticated || (user?.role !== 'CIUDADANO' && user?.role !== 'EXPERTO')) && (
-                <MobileNavLink to="/" onClick={() => setMobileMenuOpen(false)}>
-                  Inicio
-                </MobileNavLink>
-              )}
+              <MobileNavLink to="/" onClick={() => setMobileMenuOpen(false)}>
+                Inicio
+              </MobileNavLink>
+              <MobileNavLink to="/catalog" onClick={() => setMobileMenuOpen(false)}>
+                Catálogo
+              </MobileNavLink>
               
               {isAuthenticated ? (
                 <>
-                  <MobileNavLink to="/dashboard" onClick={() => setMobileMenuOpen(false)}>
+                  <MobileNavLink to="/map" onClick={() => setMobileMenuOpen(false)}>
+                    Mapa
+                  </MobileNavLink>
+                  <MobileNavLink to={
+                    user?.role === 'CIUDADANO' ? '/my-fossils' :
+                    user?.role === 'EXPERTO' ? '/dashboard/expert' :
+                    user?.role === 'SUPER_ADMIN' ? '/dashboard/admin' :
+                    user?.role === 'OPERADOR' ? '/dashboard/operator' :
+                    '/dashboard'
+                  } onClick={() => setMobileMenuOpen(false)}>
                     {user?.role === 'CIUDADANO' ? 'Mis Hallazgos' : 'Dashboard'}
                   </MobileNavLink>
                   <MobileNavLink to="/fossil-form" onClick={() => setMobileMenuOpen(false)}>
