@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
-import { FossilFormData, FossilType, MaterialType, PlaceType, AgeRange } from '../types';
+import { FossilFormData, FossilType, MaterialType, PlaceType } from '../types';
 import {
   validateCoordinates,
   validateFiles,
@@ -17,7 +17,6 @@ export const FossilForm: React.FC = () => {
   const [formData, setFormData] = useState<Partial<FossilFormData>>({
     title: '',
     description: '',
-    ageRange: 'AGE_18_30',
     placeType: 'EDIFICIO',
     latitude: -27.4692, // Corrientes default
     longitude: -58.8306,
@@ -175,25 +174,6 @@ export const FossilForm: React.FC = () => {
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-stone-700 mb-1">
-                  Rango Etario *
-                </label>
-                <select
-                  id="ageRange"
-                  name="ageRange"
-                  value={formData.ageRange}
-                  onChange={(e) => setFormData({ ...formData, ageRange: e.target.value as AgeRange })}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent"
-                >
-                  <option value="">Seleccionar rango de edad</option>
-                  <option value="UNDER_18">Menos de 18 años</option>
-                  <option value="AGE_18_30">18 - 30 años</option>
-                  <option value="AGE_31_50">31 - 50 años</option>
-                  <option value="AGE_51_PLUS">Más de 50 años</option>
-                </select>
               </div>
             </div>
           </section>

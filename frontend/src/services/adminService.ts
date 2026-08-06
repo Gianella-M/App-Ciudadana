@@ -12,8 +12,18 @@ export const adminService = {
     return response.data.data;
   },
 
+  async createUser(data: { email: string; password: string; firstName: string; lastName: string; birthDate?: string; phone?: string; role: string }): Promise<User> {
+    const response = await api.post<{ success: boolean; data: User }>('/admin/users', data);
+    return response.data.data;
+  },
+
   async updateUserRole(userId: string, role: string): Promise<User> {
     const response = await api.put<{ success: boolean; data: User }>(`/admin/users/${userId}/role`, { role });
+    return response.data.data;
+  },
+
+  async toggleUserActive(userId: string, isActive: boolean): Promise<User> {
+    const response = await api.put<{ success: boolean; data: User }>(`/admin/users/${userId}/active`, { isActive });
     return response.data.data;
   },
 

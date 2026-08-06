@@ -16,10 +16,11 @@ async function main() {
     create: {
       email: 'admin@fosiles.com',
       password,
-      name: 'Super Admin',
+      firstName: 'Super',
+      lastName: 'Admin',
       role: 'SUPER_ADMIN',
     },
-  });
+  } as any);
 
   const expert = await prisma.user.upsert({
     where: { email: 'experto@fosiles.com' },
@@ -27,10 +28,11 @@ async function main() {
     create: {
       email: 'experto@fosiles.com',
       password,
-      name: 'Dr. Experto',
+      firstName: 'Dr.',
+      lastName: 'Experto',
       role: 'EXPERTO',
     },
-  });
+  } as any);
 
   const operator = await prisma.user.upsert({
     where: { email: 'operador@fosiles.com' },
@@ -38,10 +40,11 @@ async function main() {
     create: {
       email: 'operador@fosiles.com',
       password,
-      name: 'Operador Sistema',
+      firstName: 'Operador',
+      lastName: 'Sistema',
       role: 'OPERADOR',
     },
-  });
+  } as any);
 
   const citizen = await prisma.user.upsert({
     where: { email: 'ciudadano@fosiles.com' },
@@ -49,10 +52,11 @@ async function main() {
     create: {
       email: 'ciudadano@fosiles.com',
       password,
-      name: 'Juan Ciudadano',
+      firstName: 'Juan',
+      lastName: 'Ciudadano',
       role: 'CIUDADANO',
     },
-  });
+  } as any);
 
   // Create test fossils
   console.log('🦕 Creating test fossils...');
@@ -65,7 +69,6 @@ async function main() {
       title: 'Molusco fósil en fachada colonial',
       description: 'Impresionante molusco incrustado en la fachada de un edificio histórico del centro de la ciudad.',
       contact: 'ciudadano@fosiles.com',
-      ageRange: 'AGE_18_30',
       placeType: 'EDIFICIO',
       buildingRelation: 'TRANSEUNTE',
       fossilType: 'MOLUSCO',
@@ -90,7 +93,6 @@ async function main() {
       title: 'Impresión vegetal en piedra',
       description: 'Huellas de plantas fosilizadas en un bloque de piedra en la plaza principal.',
       contact: 'ciudadano@fosiles.com',
-      ageRange: 'UNDER_18',
       placeType: 'PLAZA',
       buildingRelation: 'VECINO',
       fossilType: 'VEGETAL',
@@ -114,7 +116,6 @@ async function main() {
       title: 'Vertebrado en construcción',
       description: 'Restos de vertebrado encontrado durante excavaciones para un nuevo edificio.',
       contact: 'ciudadano@fosiles.com',
-      ageRange: 'AGE_18_30',
       placeType: 'CONSTRUCCION',
       buildingRelation: 'OTRO',
       fossilType: 'VERTEBRADO',
@@ -140,7 +141,6 @@ async function main() {
       title: 'Posible invertebrado en acera',
       description: 'Estructura que parece ser un invertebrado en la acera de mi casa.',
       contact: 'ciudadano@fosiles.com',
-      ageRange: 'UNDER_18',
       placeType: 'CALLE',
       buildingRelation: 'PROPIETARIO',
       fossilType: 'INVERTEBRADO',
@@ -164,7 +164,6 @@ async function main() {
       title: 'Material desconocido en parque',
       description: 'Material rocoso con marcas extrañas en el parque de la ciudad.',
       contact: 'ciudadano@fosiles.com',
-      ageRange: 'AGE_18_30',
       placeType: 'PARQUE',
       buildingRelation: 'TRANSEUNTE',
       fossilType: 'DESCONOCIDO',
@@ -190,7 +189,6 @@ async function main() {
       title: 'Piedra con marcas',
       description: 'Piedra que pensé que era un fósil pero resultó ser solo erosión natural.',
       contact: 'ciudadano@fosiles.com',
-      ageRange: 'UNDER_18',
       placeType: 'CALLE',
       buildingRelation: 'VECINO',
       fossilType: 'OTRO',

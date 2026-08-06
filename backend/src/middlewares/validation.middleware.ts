@@ -11,7 +11,7 @@ export const validateRequest = (schema: z.ZodSchema) => {
         return res.status(400).json({
           success: false,
           message: 'Error de validación',
-          errors: error.errors.map((e) => ({
+          errors: error.issues.map((e: z.ZodIssue) => ({
             field: e.path.join('.'),
             message: e.message,
           })),

@@ -99,7 +99,10 @@ export const Login: React.FC = () => {
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
                   placeholder="tu@email.com"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    setError('');
+                  }}
                   required
                 />
               </div>
@@ -117,7 +120,10 @@ export const Login: React.FC = () => {
                   className="w-full pl-12 pr-12 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
                   placeholder="••••••••"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    setError('');
+                  }}
                   required
                 />
                 <button

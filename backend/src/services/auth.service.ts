@@ -3,11 +3,28 @@ import prisma from '../config/database';
 import { generateToken } from '../utils/jwt';
 import { UserRole } from '@prisma/client';
 
-export const registerUser = async (email: string, password: string, name: string, role: UserRole = 'CIUDADANO') => {
+const validatePassword = (password: string): void => {
+  if (password.length < 8) {
+    throw new Error('La contraseña debe tener al menos 8 caracteres');
+  }
+  if (!/[A-Z]/.test(password)) {
+    throw new Error('La contraseña debe tener al menos una letra mayúscula');
+  }
+  if (!/[a-z]/.test(password)) {
+    throw new Error('La contraseña debe tener al menos una letra minúscula');
+  }
+  if (!/[0-9]/.test(password)) {
+    throw new Error('La contraseña debe tener al menos un número');
+  }
+};
+
+export const registerUser = async (email: string, password: string, firstName: string, lastName: string, birthDate?: string, phone?: string, role: UserRole = 'CIUDADANO') => {
   const existingUser = await prisma.user.findUnique({ where: { email } });
   if (existingUser) {
     throw new Error('El email ya está registrado');
   }
+
+  validatePassword(password);
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -15,7 +32,10 @@ export const registerUser = async (email: string, password: string, name: string
     data: {
       email,
       password: hashedPassword,
-      name,
+      firstName,
+      lastName,
+      ...(birthDate && { birthDate: new Date(birthDate) }),
+      ...(phone && { phone }),
       role,
     },
   });
@@ -26,7 +46,10 @@ export const registerUser = async (email: string, password: string, name: string
     user: {
       id: user.id,
       email: user.email,
-      name: user.name,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      birthDate: user.birthDate,
+      phone: user.phone,
       role: user.role,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
@@ -47,13 +70,21 @@ export const loginUser = async (email: string, password: string) => {
     throw new Error('Credenciales inválidas');
   }
 
+  if (!user.isActive) {
+    throw new Error('Tu cuenta se encuentra desactivada. Contacta al administrador.');
+  }
+
   const token = generateToken({ userId: user.id, email: user.email, role: user.role });
 
   return {
     user: {
       id: user.id,
       email: user.email,
-      name: user.name,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      birthDate: user.birthDate,
+      phone: user.phone,
+      isActive: user.isActive,
       role: user.role,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
@@ -69,7 +100,12 @@ export const getUserProfile = async (userId: string) => {
     select: {
       id: true,
       email: true,
-      name: true,
+      firstName: true,
+      lastName: true,
+      birthDate: true,
+      phone: true,
+      avatar: true,
+      isActive: true,
       role: true,
       createdAt: true,
       updatedAt: true,
@@ -83,27 +119,27 @@ export const getUserProfile = async (userId: string) => {
   return user;
 };
 
-export const updateUserProfile = async (userId: string, data: { name?: string; email?: string }) => {
-  // Check if email is being updated and if it's already taken
-  if (data.email) {
-    const existingUser = await prisma.user.findUnique({
-      where: { email: data.email },
-    });
-    if (existingUser && existingUser.id !== userId) {
-      throw new Error('El email ya está registrado');
-    }
-  }
-
+export const updateUserProfile = async (userId: string, data: { firstName?: string; lastName?: string; birthDate?: string | null | undefined; phone?: string; avatar?: string }) => {
   const user = await prisma.user.update({
     where: { id: userId },
     data: {
-      ...(data.name && { name: data.name }),
-      ...(data.email && { email: data.email }),
+      ...(data.firstName && { firstName: data.firstName }),
+      ...(data.lastName && { lastName: data.lastName }),
+      ...(data.birthDate !== undefined && { 
+        birthDate: data.birthDate ? new Date(data.birthDate) : null 
+      }),
+      ...(data.phone && { phone: data.phone }),
+      ...(data.avatar && { avatar: data.avatar }),
     },
     select: {
       id: true,
       email: true,
-      name: true,
+      firstName: true,
+      lastName: true,
+      birthDate: true,
+      phone: true,
+      avatar: true,
+      isActive: true,
       role: true,
       createdAt: true,
       updatedAt: true,
@@ -126,6 +162,8 @@ export const changePassword = async (userId: string, currentPassword: string, ne
   if (!isValidPassword) {
     throw new Error('La contraseña actual es incorrecta');
   }
+
+  validatePassword(newPassword);
 
   const hashedPassword = await bcrypt.hash(newPassword, 10);
 

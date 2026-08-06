@@ -4,7 +4,12 @@ export type UserRole = 'SUPER_ADMIN' | 'EXPERTO' | 'OPERADOR' | 'CIUDADANO';
 export interface User {
   id: string;
   email: string;
-  name: string;
+  firstName: string;
+  lastName: string;
+  birthDate?: string;
+  phone?: string;
+  avatar?: string;
+  isActive: boolean;
   role: UserRole;
   createdAt: string;
   updatedAt: string;
@@ -24,7 +29,10 @@ export interface LoginCredentials {
 export interface RegisterData {
   email: string;
   password: string;
-  name: string;
+  firstName: string;
+  lastName: string;
+  birthDate?: string;
+  phone?: string;
   role?: UserRole;
 }
 
@@ -36,8 +44,6 @@ export type FossilType = 'MOLUSCO' | 'VEGETAL' | 'VERTEBRADO' | 'INVERTEBRADO' |
 export type MaterialType = 'CALIZA' | 'ARCILLA' | 'SILICE' | 'HUESO' | 'MADERA' | 'OTRO';
 
 export type PlaceType = 'EDIFICIO' | 'PARQUE' | 'CALLE' | 'PLAZA' | 'CONSTRUCCION' | 'OTRO';
-
-export type AgeRange = "UNDER_18" | "AGE_18_30" | "AGE_31_50" | "AGE_51_PLUS";
 
 export type BuildingRelation = 'PROPIETARIO' | 'INQUILINO' | 'VECINO' | 'TRANSEUNTE' | 'OTRO';
 
@@ -57,8 +63,10 @@ export interface Validation {
   fossilId: string;
   expertId: string;
   status: ApprovalStatus;
+  reason?: string | null;
   comment?: string | null;
   validatedAt: string;
+  updatedAt: string;
 }
 
 export interface FossilRecord {
@@ -67,7 +75,6 @@ export interface FossilRecord {
   user?: User;
   title: string;
   description?: string;
-  ageRange: AgeRange;
   placeType: PlaceType;
   latitude: number;
   longitude: number;
@@ -82,6 +89,12 @@ export interface FossilRecord {
   consent: boolean;
   status: ApprovalStatus;
   validations?: Validation[];
+  assignedExpertId?: string;
+  assignedExpert?: User;
+  publishedAt?: string;
+  featured: boolean;
+  scientificName?: string;
+  publicNotes?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -89,7 +102,6 @@ export interface FossilRecord {
 export interface FossilFormData {
   title: string;
   description?: string;
-  ageRange: AgeRange;
   placeType: PlaceType;
   latitude: number;
   longitude: number;

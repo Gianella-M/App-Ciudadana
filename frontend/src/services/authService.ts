@@ -22,7 +22,7 @@ export const authService = {
     return response.data.data;
   },
 
-  async updateProfile(data: { name: string; email: string }): Promise<User> {
+  async updateProfile(data: { firstName: string; lastName: string; birthDate?: string; phone?: string; avatar?: string }): Promise<User> {
     const response = await api.put<{ success: boolean; data: User }>('/auth/profile', data);
     return response.data.data;
   },

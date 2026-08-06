@@ -184,7 +184,9 @@ export const FossilDetail: React.FC = () => {
               <User className="w-5 h-5 text-earth-600 mt-0.5" />
               <div>
                 <p className="font-medium text-stone-800">Registrado por</p>
-                <p className="text-stone-600">{fossil.user?.name || 'Anónimo'}</p>
+                <p className="text-stone-600">
+                  {fossil.user ? `${fossil.user.firstName} ${fossil.user.lastName}` : 'Anónimo'}
+                </p>
               </div>
             </div>
           </div>

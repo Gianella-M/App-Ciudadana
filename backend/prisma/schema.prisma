@@ -51,12 +51,7 @@ enum PlaceType {
   OTRO
 }
 
-enum AgeRange {
-  UNDER_18
-  AGE_18_30
-  AGE_31_50
-  AGE_51_PLUS
-}
+
 
 enum BuildingRelation {
   PROPIETARIO
@@ -81,15 +76,21 @@ model User {
   id        String   @id @default(uuid())
   email     String   @unique
   password  String
-  name      String
+  firstName String
+  lastName  String
+  birthDate DateTime?
+  phone     String?
+  avatar    String?
+  isActive  Boolean  @default(true)
 
   role      UserRole @default(CIUDADANO)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  fossilRecords FossilRecord[]
-  validations   Validation[]
+  fossilRecords      FossilRecord[]
+  validations        Validation[]
+  assignedFossils     FossilRecord[] @relation("FossilExpert")
 }
 
 model FossilRecord {
@@ -105,7 +106,6 @@ model FossilRecord {
   // DATOS PERSONALES
   //
   contact   String?
-  ageRange  AgeRange
 
   //
   // INFORMACION DEL HALLAZGO
@@ -162,6 +162,24 @@ model FossilRecord {
   updatedAt         DateTime @updatedAt
 
   //
+  // EXPERTO ASIGNADO
+  //
+  assignedExpertId  String?
+  assignedExpert    User? @relation("FossilExpert", fields: [assignedExpertId], references: [id])
+
+  //
+  // PUBLICACION
+  //
+  publishedAt       DateTime?
+  featured          Boolean @default(false)
+
+  //
+  // DATOS CIENTIFICOS
+  //
+  scientificName    String?
+  publicNotes       String?
+
+  //
   // RELACIONES
   //
   images            FossilImage[]
@@ -201,7 +219,9 @@ model Validation {
   // VALIDACION
   //
   status      ApprovalStatus
+  reason      String?
   comment     String?
 
   validatedAt DateTime @default(now())
+  updatedAt   DateTime?
 }

@@ -155,7 +155,9 @@ export const FossilCard: React.FC<FossilCardProps> = ({
           </div>
           <div className="flex items-center space-x-2">
             <UserIcon className="w-4 h-4 text-stone-400" />
-            <span>{fossil.user?.name || 'Anónimo'}</span>
+            <span>
+              {fossil.user ? `${fossil.user.firstName} ${fossil.user.lastName}` : 'Anónimo'}
+            </span>
           </div>
           <div className="flex items-center space-x-2">
             <Calendar className="w-4 h-4 text-stone-400" />
@@ -323,7 +325,9 @@ export const FossilCard: React.FC<FossilCardProps> = ({
             </div>
             <div>
               <span className="font-semibold text-stone-600">Ciudadano: </span>
-              <span className="text-stone-800">{fossil.user?.name || 'Anónimo'}</span>
+              <span className="text-stone-800">
+                {fossil.user ? `${fossil.user.firstName} ${fossil.user.lastName}` : 'Anónimo'}
+              </span>
             </div>
           </div>
           <div className="flex gap-3 pt-2">
@@ -360,7 +364,9 @@ export const FossilCard: React.FC<FossilCardProps> = ({
             </div>
             <div>
               <span className="font-semibold text-stone-600">Ciudadano: </span>
-              <span className="text-stone-800">{fossil.user?.name || 'Anónimo'}</span>
+              <span className="text-stone-800">
+                {fossil.user ? `${fossil.user.firstName} ${fossil.user.lastName}` : 'Anónimo'}
+              </span>
             </div>
             <div>
               <span className="font-semibold text-stone-600">Motivo: </span>

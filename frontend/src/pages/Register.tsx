@@ -2,24 +2,86 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { RegisterData } from '../types';
-import { Mail, Lock, User, AlertCircle, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { Mail, Lock, User, AlertCircle, Eye, EyeOff, ArrowRight, Sparkles, Calendar, Phone } from 'lucide-react';
 
 export const Register: React.FC = () => {
   const [formData, setFormData] = useState<RegisterData>({
     email: '',
     password: '',
-    name: '',
+    firstName: '',
+    lastName: '',
+    birthDate: '',
+    phone: '',
     role: 'CIUDADANO',
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
   const { register } = useAuth();
   const navigate = useNavigate();
+
+  const validatePassword = (password: string): { isValid: boolean; errors: string[] } => {
+    const errors: string[] = [];
+    
+    if (password.length < 8) {
+      errors.push('La contraseña debe tener al menos 8 caracteres');
+    }
+    if (!/[A-Z]/.test(password)) {
+      errors.push('La contraseña debe tener al menos una letra mayúscula');
+    }
+    if (!/[a-z]/.test(password)) {
+      errors.push('La contraseña debe tener al menos una letra minúscula');
+    }
+    if (!/[0-9]/.test(password)) {
+      errors.push('La contraseña debe tener al menos un número');
+    }
+    
+    return {
+      isValid: errors.length === 0,
+      errors
+    };
+  };
+
+  const validatePhone = (phone: string | undefined): boolean => {
+    if (!phone) return true; // Empty or undefined is valid (optional field)
+    const phoneRegex = /^[\d\s\-]+$/;
+    if (phone.length > 20) {
+      setPhoneError('El teléfono no puede tener más de 20 caracteres');
+      return false;
+    }
+    if (!phoneRegex.test(phone)) {
+      setPhoneError('El teléfono solo puede contener números, espacios y guiones');
+      return false;
+    }
+    setPhoneError('');
+    return true;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    // Validate phone
+    if (!validatePhone(formData.phone)) {
+      return;
+    }
+
+    // Validate password strength
+    const passwordValidation = validatePassword(formData.password);
+    if (!passwordValidation.isValid) {
+      setError(passwordValidation.errors.join('. '));
+      return;
+    }
+
+    // Validate passwords match
+    if (formData.password !== confirmPassword) {
+      setError('Las contraseñas no coinciden');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -74,22 +136,80 @@ export const Register: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Name field */}
+            {/* First Name field */}
             <div>
               <label className="block text-sm font-medium text-stone-700 mb-2">
-                Nombre completo
+                Nombre
               </label>
               <div className="relative">
                 <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
                 <input
                   type="text"
                   className="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
-                  placeholder="Juan Pérez"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Juan"
+                  value={formData.firstName}
+                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                   required
                 />
               </div>
+            </div>
+
+            {/* Last Name field */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-2">
+                Apellido
+              </label>
+              <div className="relative">
+                <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
+                <input
+                  type="text"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
+                  placeholder="Pérez"
+                  value={formData.lastName}
+                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Birth Date field */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-2">
+                Fecha de Nacimiento
+              </label>
+              <div className="relative">
+                <Calendar className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
+                <input
+                  type="date"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
+                  value={formData.birthDate}
+                  onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
+                />
+              </div>
+            </div>
+
+            {/* Phone field */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-2">
+                Teléfono (opcional)
+              </label>
+              <div className="relative">
+                <Phone className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
+                <input
+                  type="tel"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
+                  placeholder="+54 11 1234-5678"
+                  value={formData.phone}
+                  onChange={(e) => {
+                    setFormData({ ...formData, phone: e.target.value });
+                    validatePhone(e.target.value);
+                  }}
+                  maxLength={20}
+                />
+              </div>
+              {phoneError && (
+                <p className="text-red-600 text-xs mt-1">{phoneError}</p>
+              )}
             </div>
 
             {/* Email field */}
@@ -113,7 +233,7 @@ export const Register: React.FC = () => {
             {/* Password field */}
             <div>
               <label className="block text-sm font-medium text-stone-700 mb-2">
-                Contraseña (mínimo 6 caracteres)
+                Contraseña
               </label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
@@ -124,7 +244,6 @@ export const Register: React.FC = () => {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
-                  minLength={6}
                 />
                 <button
                   type="button"
@@ -132,6 +251,49 @@ export const Register: React.FC = () => {
                   className="absolute right-4 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              {/* Password requirements */}
+              <div className="mt-2 space-y-1">
+                <p className="text-xs text-stone-500">La contraseña debe cumplir:</p>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className={formData.password.length >= 8 ? 'text-green-600' : 'text-stone-400'}>
+                    {formData.password.length >= 8 ? '✓' : '○'} Mínimo 8 caracteres
+                  </span>
+                  <span className={/[A-Z]/.test(formData.password) ? 'text-green-600' : 'text-stone-400'}>
+                    {/[A-Z]/.test(formData.password) ? '✓' : '○'} Una mayúscula
+                  </span>
+                  <span className={/[a-z]/.test(formData.password) ? 'text-green-600' : 'text-stone-400'}>
+                    {/[a-z]/.test(formData.password) ? '✓' : '○'} Una minúscula
+                  </span>
+                  <span className={/[0-9]/.test(formData.password) ? 'text-green-600' : 'text-stone-400'}>
+                    {/[0-9]/.test(formData.password) ? '✓' : '○'} Un número
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Confirm Password field */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-2">
+                Confirmar Contraseña
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  className="w-full pl-12 pr-12 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
             </div>

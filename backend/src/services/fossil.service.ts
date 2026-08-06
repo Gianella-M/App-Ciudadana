@@ -18,7 +18,8 @@ export const createFossil = async (userId: string, data: any, imagePaths: string
       user: {
         select: {
           id: true,
-          name: true,
+          firstName: true,
+          lastName: true,
           email: true,
         },
       },
@@ -40,7 +41,8 @@ export const getFossils = async (page: number = 1, pageSize: number = 10) => {
           user: {
             select: {
               id: true,
-              name: true,
+              firstName: true,
+              lastName: true,
               email: true,
             },
           },
@@ -66,7 +68,8 @@ export const getFossilById = async (id: string) => {
       user: {
         select: {
           id: true,
-          name: true,
+          firstName: true,
+          lastName: true,
           email: true,
         },
       },
@@ -89,7 +92,8 @@ export const getApprovedFossils = async () => {
       user: {
         select: {
           id: true,
-          name: true,
+          firstName: true,
+          lastName: true,
         },
       },
       images: true,
@@ -115,7 +119,8 @@ export const updateFossil = async (id: string, data: any) => {
       user: {
         select: {
           id: true,
-          name: true,
+          firstName: true,
+          lastName: true,
           email: true,
         },
       },
@@ -272,7 +277,8 @@ export const getPendingFossils = async () => {
       user: {
         select: {
           id: true,
-          name: true,
+          firstName: true,
+          lastName: true,
           email: true,
         },
       },
@@ -418,7 +424,8 @@ export const updateFossilByExpert = async (
       user: {
         select: {
           id: true,
-          name: true,
+          firstName: true,
+          lastName: true,
           email: true,
         },
       },

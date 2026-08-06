@@ -40,16 +40,21 @@ import { authService } from '../services/authService';
  */
 
 export const Profile: React.FC = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isEditingAvatar, setIsEditingAvatar] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
   
   const [formData, setFormData] = useState({
-    name: user?.name || '',
+    firstName: user?.firstName || '',
+    lastName: user?.lastName || '',
     email: user?.email || '',
+    birthDate: user?.birthDate ? new Date(user.birthDate).toISOString().split('T')[0] : '',
+    phone: user?.phone || '',
+    avatar: user?.avatar || '',
   });
 
   const [passwordData, setPasswordData] = useState({
@@ -58,21 +63,58 @@ export const Profile: React.FC = () => {
     confirmPassword: '',
   });
 
+  const validatePhone = (phone: string | undefined): boolean => {
+    if (!phone) return true; // Empty or undefined is valid (optional field)
+    const phoneRegex = /^[\d\s\-]+$/;
+    if (phone.length > 20) {
+      setPhoneError('El teléfono no puede tener más de 20 caracteres');
+      return false;
+    }
+    if (!phoneRegex.test(phone)) {
+      setPhoneError('El teléfono solo puede contener números, espacios y guiones');
+      return false;
+    }
+    setPhoneError('');
+    return true;
+  };
+
   useEffect(() => {
     if (user) {
       setFormData({
-        name: user.name,
+        firstName: user.firstName,
+        lastName: user.lastName,
         email: user.email,
+        birthDate: user.birthDate ? new Date(user.birthDate).toISOString().split('T')[0] : '',
+        phone: user.phone || '',
+        avatar: user.avatar || '',
       });
     }
   }, [user]);
 
   const handleSave = async () => {
+    // Validate phone
+    if (!validatePhone(formData.phone)) {
+      return;
+    }
+
     setLoading(true);
     setMessage(null);
 
     try {
-      await authService.updateProfile(formData);
+      // Convert birthDate: empty string means undefined (to clear), otherwise keep the string
+      const birthDateToSend = formData.birthDate === '' ? undefined : formData.birthDate;
+      
+      const updatedUser = await authService.updateProfile({
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        birthDate: birthDateToSend,
+        phone: formData.phone || undefined,
+        avatar: formData.avatar,
+      });
+      
+      // Update global user state
+      updateUser(updatedUser);
+      
       setMessage({ type: 'success', text: 'Perfil actualizado correctamente' });
       setIsEditing(false);
     } catch (error: any) {
@@ -84,8 +126,12 @@ export const Profile: React.FC = () => {
 
   const handleCancel = () => {
     setFormData({
-      name: user?.name || '',
+      firstName: user?.firstName || '',
+      lastName: user?.lastName || '',
       email: user?.email || '',
+      birthDate: user?.birthDate ? new Date(user.birthDate).toISOString().split('T')[0] : '',
+      phone: user?.phone || '',
+      avatar: user?.avatar || '',
     });
     setIsEditing(false);
     setMessage(null);
@@ -97,8 +143,23 @@ export const Profile: React.FC = () => {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      setMessage({ type: 'error', text: 'La contraseña debe tener al menos 6 caracteres' });
+    // Validate password strength
+    const errors: string[] = [];
+    if (passwordData.newPassword.length < 8) {
+      errors.push('La contraseña debe tener al menos 8 caracteres');
+    }
+    if (!/[A-Z]/.test(passwordData.newPassword)) {
+      errors.push('La contraseña debe tener al menos una letra mayúscula');
+    }
+    if (!/[a-z]/.test(passwordData.newPassword)) {
+      errors.push('La contraseña debe tener al menos una letra minúscula');
+    }
+    if (!/[0-9]/.test(passwordData.newPassword)) {
+      errors.push('La contraseña debe tener al menos un número');
+    }
+
+    if (errors.length > 0) {
+      setMessage({ type: 'error', text: errors.join('. ') });
       return;
     }
 
@@ -171,7 +232,7 @@ export const Profile: React.FC = () => {
               </div>
             )}
             
-            <h3 className="text-xl font-bold text-earth-700 mb-2">{user.name}</h3>
+            <h3 className="text-xl font-bold text-earth-700 mb-2">{user.firstName} {user.lastName}</h3>
             <span className="badge-info">{user.role}</span>
           </div>
 
@@ -208,19 +269,38 @@ export const Profile: React.FC = () => {
             <div className="space-y-6">
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-2">
-                  Nombre Completo
+                  Nombre
                 </label>
                 {isEditing ? (
                   <input
                     type="text"
                     className="input-field"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    value={formData.firstName}
+                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                   />
                 ) : (
                   <div className="flex items-center space-x-3">
                     <User className="w-5 h-5 text-stone-400" />
-                    <span className="text-stone-900">{user.name}</span>
+                    <span className="text-stone-900">{user.firstName}</span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-2">
+                  Apellido
+                </label>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    className="input-field"
+                    value={formData.lastName}
+                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  />
+                ) : (
+                  <div className="flex items-center space-x-3">
+                    <User className="w-5 h-5 text-stone-400" />
+                    <span className="text-stone-900">{user.lastName}</span>
                   </div>
                 )}
               </div>
@@ -229,17 +309,55 @@ export const Profile: React.FC = () => {
                 <label className="block text-sm font-medium text-stone-700 mb-2">
                   Email
                 </label>
+                <div className="flex items-center space-x-3">
+                  <Mail className="w-5 h-5 text-stone-400" />
+                  <span className="text-stone-900">{user.email}</span>
+                </div>
+                <p className="text-xs text-stone-500 mt-1">El email no puede modificarse</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-2">
+                  Fecha de Nacimiento
+                </label>
                 {isEditing ? (
                   <input
-                    type="email"
+                    type="date"
                     className="input-field"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    value={formData.birthDate}
+                    onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
                   />
                 ) : (
                   <div className="flex items-center space-x-3">
-                    <Mail className="w-5 h-5 text-stone-400" />
-                    <span className="text-stone-900">{user.email}</span>
+                    <Calendar className="w-5 h-5 text-stone-400" />
+                    <span className="text-stone-900">{user.birthDate ? new Date(user.birthDate).toLocaleDateString('es-ES') : 'No especificada'}</span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-2">
+                  Teléfono (opcional)
+                </label>
+                {isEditing ? (
+                  <div>
+                    <input
+                      type="tel"
+                      className="input-field"
+                      value={formData.phone}
+                      onChange={(e) => {
+                        setFormData({ ...formData, phone: e.target.value });
+                        validatePhone(e.target.value);
+                      }}
+                      maxLength={20}
+                    />
+                    {phoneError && (
+                      <p className="text-red-600 text-xs mt-1">{phoneError}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center space-x-3">
+                    <span className="text-stone-900">{user.phone || 'No especificado'}</span>
                   </div>
                 )}
               </div>

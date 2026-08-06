@@ -37,7 +37,7 @@ export const UserDropdown: React.FC = () => {
           <User className="w-5 h-5 text-white" />
         </div>
         <div className="hidden md:block text-left">
-          <p className="text-sm font-medium text-stone-900">{user.name}</p>
+          <p className="text-sm font-medium text-stone-900">{user.firstName} {user.lastName}</p>
           <p className="text-xs text-stone-500">{user.role}</p>
         </div>
         <ChevronDown className={`w-4 h-4 text-stone-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -46,7 +46,7 @@ export const UserDropdown: React.FC = () => {
       {isOpen && (
         <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-large border border-stone-100 py-2 z-50">
           <div className="px-4 py-3 border-b border-stone-100">
-            <p className="text-sm font-semibold text-stone-900">{user.name}</p>
+            <p className="text-sm font-semibold text-stone-900">{user.firstName} {user.lastName}</p>
             <p className="text-xs text-stone-500">{user.email}</p>
             <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium bg-earth-100 text-earth-700 rounded-full">
               {user.role}

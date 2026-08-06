@@ -4,8 +4,8 @@ import { UserRole } from '@prisma/client';
 
 export const register = async (req: Request, res: Response) => {
   try {
-    const { email, password, name, role } = req.body;
-    const result = await registerUser(email, password, name, role as UserRole);
+    const { email, password, firstName, lastName, birthDate, phone, role } = req.body;
+    const result = await registerUser(email, password, firstName, lastName, birthDate, phone, role as UserRole);
     res.json(result);
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });
@@ -33,8 +33,8 @@ export const getProfile = async (req: any, res: Response) => {
 
 export const updateProfile = async (req: any, res: Response) => {
   try {
-    const { name, email } = req.body;
-    const user = await updateUserProfile(req.userId, { name, email });
+    const { firstName, lastName, birthDate, phone, avatar } = req.body;
+    const user = await updateUserProfile(req.userId, { firstName, lastName, birthDate, phone, avatar });
     res.json({ success: true, data: user });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });
