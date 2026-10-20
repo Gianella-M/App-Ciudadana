@@ -146,7 +146,7 @@ export const FossilCard: React.FC<FossilCardProps> = ({
         )}
       </div>
       <div className="pt-4">
-        <h3 className="text-lg font-bold text-earth-700 mb-2">{fossil.fossilType}</h3>
+        <h3 className="text-lg font-bold text-earth-700 mb-2">{fossil.fossilTypeModel?.name || fossil.fossilType}</h3>
 
         <div className="space-y-2 text-sm text-stone-600 mb-4">
           <div className="flex items-center space-x-2">
@@ -185,7 +185,7 @@ export const FossilCard: React.FC<FossilCardProps> = ({
               </div>
               <div data-testid="detail-material-type">
                 <span className="font-semibold text-stone-800">Tipo de material: </span>
-                <span className="text-stone-600">{fossil.materialType}</span>
+                <span className="text-stone-600">{fossil.materialTypeModel?.name || fossil.materialType}</span>
               </div>
               <div data-testid="detail-era">
                 <span className="font-semibold text-stone-800">Era: </span>
@@ -193,7 +193,7 @@ export const FossilCard: React.FC<FossilCardProps> = ({
               </div>
               <div data-testid="detail-building-relation">
                 <span className="font-semibold text-stone-800">Relación con edificio: </span>
-                <span className="text-stone-600">{fossil.buildingRelation}</span>
+                <span className="text-stone-600">{fossil.buildingRelationModel?.name || fossil.buildingRelation}</span>
               </div>
               <div data-testid="detail-coordinates">
                 <span className="font-semibold text-stone-800">Coordenadas: </span>

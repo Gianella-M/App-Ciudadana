@@ -1,7 +1,8 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
-import { FossilFormData, FossilType, MaterialType, PlaceType } from '../types';
+import { catalogService } from '../services/catalogService';
+import { FossilFormData, FossilTypeModel, MaterialTypeModel, PlaceTypeModel, BuildingRelationModel } from '../types';
 import {
   validateCoordinates,
   validateFiles,
@@ -17,14 +18,10 @@ export const FossilForm: React.FC = () => {
   const [formData, setFormData] = useState<Partial<FossilFormData>>({
     title: '',
     description: '',
-    placeType: 'EDIFICIO',
     latitude: -27.4692, // Corrientes default
     longitude: -58.8306,
     address: '',
-    buildingRelation: 'PROPIETARIO',
-    fossilType: 'DESCONOCIDO',
     internetConsultation: false,
-    materialType: 'OTRO',
     comments: '',
     consent: false,
   });
@@ -33,6 +30,13 @@ export const FossilForm: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
+
+  // Catalog data state
+  const [fossilTypes, setFossilTypes] = useState<FossilTypeModel[]>([]);
+  const [materialTypes, setMaterialTypes] = useState<MaterialTypeModel[]>([]);
+  const [placeTypes, setPlaceTypes] = useState<PlaceTypeModel[]>([]);
+  const [buildingRelations, setBuildingRelations] = useState<BuildingRelationModel[]>([]);
+  const [loadingCatalogs, setLoadingCatalogs] = useState(false);
 
   const handleGetLocation = () => {
     setGettingLocation(true);
@@ -137,6 +141,46 @@ export const FossilForm: React.FC = () => {
     }));
   }, []);
 
+  // Load catalog data on component mount
+  useEffect(() => {
+    const loadCatalogs = async () => {
+      setLoadingCatalogs(true);
+      try {
+        const [fossilTypesData, materialTypesData, placeTypesData, buildingRelationsData] = await Promise.all([
+          catalogService.getActiveFossilTypes(),
+          catalogService.getActiveMaterialTypes(),
+          catalogService.getActivePlaceTypes(),
+          catalogService.getActiveBuildingRelations(),
+        ]);
+        setFossilTypes(fossilTypesData);
+        setMaterialTypes(materialTypesData);
+        setPlaceTypes(placeTypesData);
+        setBuildingRelations(buildingRelationsData);
+
+        // Set default values from first active options
+        if (fossilTypesData.length > 0) {
+          setFormData(prev => ({ ...prev, fossilTypeId: fossilTypesData[0].id }));
+        }
+        if (materialTypesData.length > 0) {
+          setFormData(prev => ({ ...prev, materialTypeId: materialTypesData[0].id }));
+        }
+        if (placeTypesData.length > 0) {
+          setFormData(prev => ({ ...prev, placeTypeId: placeTypesData[0].id }));
+        }
+        if (buildingRelationsData.length > 0) {
+          setFormData(prev => ({ ...prev, buildingRelationId: buildingRelationsData[0].id }));
+        }
+      } catch (err) {
+        console.error('Error loading catalog data:', err);
+        setError('Error al cargar las opciones del formulario');
+      } finally {
+        setLoadingCatalogs(false);
+      }
+    };
+
+    loadCatalogs();
+  }, []);
+
   return (
     <div className="max-w-3xl mx-auto">
       <div className="card">
@@ -214,36 +258,43 @@ export const FossilForm: React.FC = () => {
                 <label className="block text-sm font-medium text-stone-700 mb-1">
                   Tipo de Lugar *
                 </label>
-                <select
-                  className="input-field"
-                  value={formData.placeType}
-                  onChange={(e) => setFormData({ ...formData, placeType: e.target.value as PlaceType })}
-                  required
-                >
-                  <option value="EDIFICIO">Edificio</option>
-                  <option value="PARQUE">Parque</option>
-                  <option value="CALLE">Calle</option>
-                  <option value="PLAZA">Plaza</option>
-                  <option value="CONSTRUCCION">Construcción</option>
-                  <option value="OTRO">Otro</option>
-                </select>
+                {loadingCatalogs ? (
+                  <div className="input-field text-stone-500">Cargando opciones...</div>
+                ) : (
+                  <select
+                    className="input-field"
+                    value={formData.placeTypeId || ''}
+                    onChange={(e) => setFormData({ ...formData, placeTypeId: e.target.value })}
+                    required
+                  >
+                    {placeTypes.map((type) => (
+                      <option key={type.id} value={type.id}>
+                        {type.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
                   ¿Del inmueble donde sacaste las fotos vos? (en caso de no ser propietario solicitamos la autorización a los propietarios) *
                 </label>
-                <select
-                  className="input-field"
-                  value={formData.buildingRelation}
-                  onChange={(e) => setFormData({ ...formData, buildingRelation: e.target.value as any })}
-                  required
-                >
-                  <option value="PROPIETARIO">Propietario</option>
-                  <option value="INQUILINO">Inquilino</option>
-                  <option value="VECINO">Vecino</option>
-                  <option value="TRANSEUNTE">Transeúnte</option>
-                  <option value="OTRO">Otro</option>
-                </select>
+                {loadingCatalogs ? (
+                  <div className="input-field text-stone-500">Cargando opciones...</div>
+                ) : (
+                  <select
+                    className="input-field"
+                    value={formData.buildingRelationId || ''}
+                    onChange={(e) => setFormData({ ...formData, buildingRelationId: e.target.value })}
+                    required
+                  >
+                    {buildingRelations.map((relation) => (
+                      <option key={relation.id} value={relation.id}>
+                        {relation.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
           </section>
@@ -256,37 +307,43 @@ export const FossilForm: React.FC = () => {
                 <label className="block text-sm font-medium text-stone-700 mb-1">
                   Tipo de Fósil *
                 </label>
-                <select
-                  className="input-field"
-                  value={formData.fossilType}
-                  onChange={(e) => setFormData({ ...formData, fossilType: e.target.value as FossilType })}
-                  required
-                >
-                  <option value="MOLUSCO">Molusco</option>
-                  <option value="VEGETAL">Vegetal</option>
-                  <option value="VERTEBRADO">Vertebrado</option>
-                  <option value="INVERTEBRADO">Invertebrado</option>
-                  <option value="OTRO">Otro</option>
-                  <option value="DESCONOCIDO">Desconocido</option>
-                </select>
+                {loadingCatalogs ? (
+                  <div className="input-field text-stone-500">Cargando opciones...</div>
+                ) : (
+                  <select
+                    className="input-field"
+                    value={formData.fossilTypeId || ''}
+                    onChange={(e) => setFormData({ ...formData, fossilTypeId: e.target.value })}
+                    required
+                  >
+                    {fossilTypes.map((type) => (
+                      <option key={type.id} value={type.id}>
+                        {type.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
                   Tipo de Material *
                 </label>
-                <select
-                  className="input-field"
-                  value={formData.materialType}
-                  onChange={(e) => setFormData({ ...formData, materialType: e.target.value as MaterialType })}
-                  required
-                >
-                  <option value="CALIZA">Caliza</option>
-                  <option value="ARCILLA">Arcilla</option>
-                  <option value="SILICE">Sílice</option>
-                  <option value="HUESO">Hueso</option>
-                  <option value="MADERA">Madera</option>
-                  <option value="OTRO">Otro</option>
-                </select>
+                {loadingCatalogs ? (
+                  <div className="input-field text-stone-500">Cargando opciones...</div>
+                ) : (
+                  <select
+                    className="input-field"
+                    value={formData.materialTypeId || ''}
+                    onChange={(e) => setFormData({ ...formData, materialTypeId: e.target.value })}
+                    required
+                  >
+                    {materialTypes.map((type) => (
+                      <option key={type.id} value={type.id}>
+                        {type.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
               <div className="flex items-center space-x-2">
                 <input

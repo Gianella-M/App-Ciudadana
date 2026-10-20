@@ -2,14 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, AlertCircle, CheckCircle } from 'lucide-react';
 import { expertService } from '../services/expertService';
+import { catalogService } from '../services/catalogService';
 import { ImageCarousel } from '../components/ImageCarousel';
 import { Modal } from '../components/ui/Modal';
 import {
   ApprovalStatus,
-  BuildingRelation,
   Era,
   FossilRecord,
-  FossilType,
+  FossilTypeModel,
+  MaterialTypeModel,
+  PlaceTypeModel,
+  BuildingRelationModel,
 } from '../types';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
 
@@ -49,12 +52,21 @@ export const ExpertFossilEdit: React.FC = () => {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showNoChangesBanner, setShowNoChangesBanner] = useState(false);
 
+  // Catalog data
+  const [fossilTypes, setFossilTypes] = useState<FossilTypeModel[]>([]);
+  const [materialTypes, setMaterialTypes] = useState<MaterialTypeModel[]>([]);
+  const [placeTypes, setPlaceTypes] = useState<PlaceTypeModel[]>([]);
+  const [buildingRelations, setBuildingRelations] = useState<BuildingRelationModel[]>([]);
+  const [loadingCatalogs, setLoadingCatalogs] = useState(false);
+
   // Form state — bound to the editable fields.
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [fossilType, setFossilType] = useState<FossilType>('DESCONOCIDO');
+  const [fossilTypeId, setFossilTypeId] = useState<string>('');
+  const [materialTypeId, setMaterialTypeId] = useState<string>('');
+  const [placeTypeId, setPlaceTypeId] = useState<string>('');
+  const [buildingRelationId, setBuildingRelationId] = useState<string>('');
   const [era, setEra] = useState<Era | ''>('');
-  const [buildingRelation, setBuildingRelation] = useState<BuildingRelation | ''>('');
 
   useEffect(() => {
     if (!id) return;
@@ -63,6 +75,29 @@ export const ExpertFossilEdit: React.FC = () => {
     setLoadError('');
     setSaveSuccess(false);
     setShowNoChangesBanner(false);
+
+    // Load catalog data
+    Promise.all([
+      catalogService.getActiveFossilTypes(),
+      catalogService.getActiveMaterialTypes(),
+      catalogService.getActivePlaceTypes(),
+      catalogService.getActiveBuildingRelations(),
+    ])
+      .then(([fossilTypesData, materialTypesData, placeTypesData, buildingRelationsData]) => {
+        if (!cancelled) {
+          setFossilTypes(fossilTypesData);
+          setMaterialTypes(materialTypesData);
+          setPlaceTypes(placeTypesData);
+          setBuildingRelations(buildingRelationsData);
+        }
+      })
+      .catch(err => {
+        console.error('Error loading catalog data:', err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCatalogs(false);
+      });
+
     expertService
       .getFossilById(id)
       .then((data) => {
@@ -70,9 +105,11 @@ export const ExpertFossilEdit: React.FC = () => {
         setFossil(data);
         setTitle(data.title);
         setDescription(data.description ?? '');
-        setFossilType(data.fossilType);
+        setFossilTypeId(data.fossilTypeId || '');
+        setMaterialTypeId(data.materialTypeId || '');
+        setPlaceTypeId(data.placeTypeId || '');
+        setBuildingRelationId(data.buildingRelationId || '');
         setEra(data.era ?? '');
-        setBuildingRelation(data.buildingRelation ?? '');
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -81,7 +118,7 @@ export const ExpertFossilEdit: React.FC = () => {
         setLoadError(`No se pudo cargar el fósil: ${message}`);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -93,9 +130,11 @@ export const ExpertFossilEdit: React.FC = () => {
     return (
       title !== fossil.title ||
       description !== (fossil.description ?? '') ||
-      fossilType !== fossil.fossilType ||
-      era !== (fossil.era ?? '') ||
-      buildingRelation !== (fossil.buildingRelation ?? '')
+      fossilTypeId !== (fossil.fossilTypeId || '') ||
+      materialTypeId !== (fossil.materialTypeId || '') ||
+      placeTypeId !== (fossil.placeTypeId || '') ||
+      buildingRelationId !== (fossil.buildingRelationId || '') ||
+      era !== (fossil.era ?? '')
     );
   };
 
@@ -103,18 +142,18 @@ export const ExpertFossilEdit: React.FC = () => {
     async (e: React.FormEvent) => {
       e.preventDefault();
       if (!id) return;
-      
+
       // Check if there are changes
       if (!hasChanges()) {
         setShowNoChangesBanner(true);
         setTimeout(() => setShowNoChangesBanner(false), 3000);
         return;
       }
-      
+
       // Show confirmation modal
       setShowSaveModal(true);
     },
-    [id, fossil, title, description, fossilType, era, buildingRelation],
+    [id, fossil, title, description, fossilTypeId, materialTypeId, placeTypeId, buildingRelationId, era],
   );
 
   const handleConfirmSave = useCallback(async () => {
@@ -127,9 +166,11 @@ export const ExpertFossilEdit: React.FC = () => {
       await expertService.editFossil(id, {
         title,
         description: description || undefined,
-        fossilType,
+        fossilTypeId,
+        materialTypeId,
+        placeTypeId,
+        buildingRelationId,
         era: era === '' ? undefined : (era as Era),
-        buildingRelation,
       } as Partial<FossilRecord>);
       setSaveSuccess(true);
       setTimeout(() => {
@@ -143,7 +184,7 @@ export const ExpertFossilEdit: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
-  }, [id, title, description, fossilType, era, buildingRelation, navigate]);
+  }, [id, title, description, fossilTypeId, materialTypeId, placeTypeId, buildingRelationId, era, navigate]);
 
   const handleCancelSave = useCallback(() => {
     setShowSaveModal(false);
@@ -155,7 +196,7 @@ export const ExpertFossilEdit: React.FC = () => {
     } else {
       navigate('/dashboard/expert');
     }
-  }, [navigate, fossil, title, description, fossilType, era, buildingRelation]);
+  }, [navigate, fossil, title, description, fossilTypeId, materialTypeId, placeTypeId, buildingRelationId, era]);
 
   const handleConfirmCancel = useCallback(() => {
     setShowCancelModal(false);
@@ -282,7 +323,7 @@ export const ExpertFossilEdit: React.FC = () => {
       <form onSubmit={handleSave} className="grid md:grid-cols-2 gap-6">
         {/* Read-only photo gallery */}
         {fossil.images && fossil.images.length > 0 ? (
-          <ImageCarousel images={fossil.images} title={fossil.fossilType} />
+          <ImageCarousel images={fossil.images} title={fossil.fossilTypeModel?.name || fossil.fossilType} />
         ) : (
           <div className="card">
             <h2 className="text-lg font-semibold text-earth-700 mb-4">Fotografía</h2>
@@ -335,19 +376,24 @@ export const ExpertFossilEdit: React.FC = () => {
               >
                 Tipo de fósil
               </label>
-              <select
-                id="fossil-type"
-                value={fossilType}
-                onChange={(e) => setFossilType(e.target.value as FossilType)}
-                className="input-field w-full"
-              >
-                <option value="MOLUSCO">Molusco</option>
-                <option value="VEGETAL">Vegetal</option>
-                <option value="VERTEBRADO">Vertebrado</option>
-                <option value="INVERTEBRADO">Invertebrado</option>
-                <option value="OTRO">Otro</option>
-                <option value="DESCONOCIDO">Desconocido</option>
-              </select>
+              {loadingCatalogs ? (
+                <div className="input-field w-full text-stone-500">Cargando tipos...</div>
+              ) : (
+                <select
+                  id="fossil-type"
+                  value={fossilTypeId}
+                  onChange={(e) => setFossilTypeId(e.target.value)}
+                  className="input-field w-full"
+                  required
+                >
+                  <option value="">— Seleccionar —</option>
+                  {fossilTypes.map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <div>
               <label
@@ -371,6 +417,61 @@ export const ExpertFossilEdit: React.FC = () => {
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="material-type"
+                className="block text-sm font-semibold text-stone-700 mb-1"
+              >
+                Tipo de material
+              </label>
+              {loadingCatalogs ? (
+                <div className="input-field w-full text-stone-500">Cargando materiales...</div>
+              ) : (
+                <select
+                  id="material-type"
+                  value={materialTypeId}
+                  onChange={(e) => setMaterialTypeId(e.target.value)}
+                  className="input-field w-full"
+                  required
+                >
+                  <option value="">— Seleccionar —</option>
+                  {materialTypes.map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div>
+              <label
+                htmlFor="place-type"
+                className="block text-sm font-semibold text-stone-700 mb-1"
+              >
+                Tipo de lugar
+              </label>
+              {loadingCatalogs ? (
+                <div className="input-field w-full text-stone-500">Cargando lugares...</div>
+              ) : (
+                <select
+                  id="place-type"
+                  value={placeTypeId}
+                  onChange={(e) => setPlaceTypeId(e.target.value)}
+                  className="input-field w-full"
+                  required
+                >
+                  <option value="">— Seleccionar —</option>
+                  {placeTypes.map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
           <div>
             <label
               htmlFor="fossil-building"
@@ -378,19 +479,23 @@ export const ExpertFossilEdit: React.FC = () => {
             >
               Relación con el edificio
             </label>
-            <select
-              id="fossil-building"
-              value={buildingRelation}
-              onChange={(e) => setBuildingRelation(e.target.value as BuildingRelation | '')}
-              className="input-field w-full"
-            >
-              <option value="">— Sin especificar —</option>
-              <option value="PROPIETARIO">Propietario</option>
-              <option value="INQUILINO">Inquilino</option>
-              <option value="VECINO">Vecino</option>
-              <option value="TRANSEUNTE">Transeúnte</option>
-              <option value="OTRO">Otro</option>
-            </select>
+            {loadingCatalogs ? (
+              <div className="input-field w-full text-stone-500">Cargando relaciones...</div>
+            ) : (
+              <select
+                id="fossil-building"
+                value={buildingRelationId}
+                onChange={(e) => setBuildingRelationId(e.target.value)}
+                className="input-field w-full"
+              >
+                <option value="">— Seleccionar —</option>
+                {buildingRelations.map((relation) => (
+                  <option key={relation.id} value={relation.id}>
+                    {relation.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Coordinates are read-only here. The expert can see them in
@@ -495,7 +600,7 @@ const ReadOnlySummary: React.FC<{ fossil: FossilRecord }> = ({ fossil }) => (
       </div>
       <div>
         <dt className="font-semibold text-stone-600">Tipo</dt>
-        <dd>{fossil.fossilType}</dd>
+        <dd>{fossil.fossilTypeModel?.name || fossil.fossilType}</dd>
       </div>
       <div>
         <dt className="font-semibold text-stone-600">Era</dt>

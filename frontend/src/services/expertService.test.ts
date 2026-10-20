@@ -45,7 +45,7 @@ import { expertService } from './expertService';
 const pendingFossil = {
   id: 'f-1',
   status: 'PENDIENTE',
-  fossilType: 'MOLUSCO',
+  fossilTypeId: 'fossil-type-1',
 };
 
 describe('expertService.getPendingFossils', () => {
@@ -192,15 +192,15 @@ describe('expertService.getFossilById', () => {
       userId: 'u-1',
       name: 'Ammonite specimen',
       ageRange: 'AGE_18_25',
-      placeType: 'EDIFICIO',
       latitude: -27.5,
       longitude: -58.8,
       address: 'Calle 123, Ciudad',
-      buildingRelation: 'PROPIETARIO',
-      fossilType: 'MOLUSCO',
+      fossilTypeId: 'fossil-type-1',
+      materialTypeId: 'material-type-1',
+      placeTypeId: 'place-type-1',
+      buildingRelationId: 'building-relation-1',
       era: 'MESOZOICO',
       internetConsultation: false,
-      materialType: 'CALIZA',
       imagePath: 'f-1.jpg',
       consent: true,
       status: 'PENDIENTE',
@@ -222,7 +222,7 @@ describe('expertService.getFossilById', () => {
     expect(result).toEqual(fullFossil);
     // Regression guard: the FossilRecord fields must be at the top level
     // (proves the unwrap, not just that we returned something truthy).
-    expect(result).toHaveProperty('fossilType', 'MOLUSCO');
+    expect(result).toHaveProperty('fossilTypeId', 'fossil-type-1');
     expect(result).toHaveProperty('status', 'PENDIENTE');
     expect(result).not.toHaveProperty('success');
   });

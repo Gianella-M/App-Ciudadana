@@ -38,16 +38,16 @@ lerna-debug.log*
 Thumbs.db
 
 # Uploads (backend)
-backend/uploads/*
-!backend/uploads/.gitkeep
-
+backend/src/uploads/*
+!backend/src/uploads/.gitkeep
+backend/src/uploads.rar
 # Database
 *.db
 *.sqlite
 *.sqlite3
 
 # Prisma
-prisma/migrations/
+# prisma/migrations/
 
 # Temporary files
 *.tmp

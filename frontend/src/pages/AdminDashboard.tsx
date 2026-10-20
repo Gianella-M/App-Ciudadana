@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Users, FileText, Shield, CheckCircle, Search, XCircle, UserPlus, Mail, Lock, Calendar, Phone, Eye, EyeOff } from 'lucide-react';
+import { Users, FileText, Shield, CheckCircle, Search, XCircle, UserPlus, Mail, Lock, Calendar, Phone, Eye, EyeOff, Settings } from 'lucide-react';
 import { StatsCard } from '../components/ui/StatsCard';
 import { Modal } from '../components/ui/Modal';
+import { CatalogManagement } from '../components/CatalogManagement';
 import { adminService } from '../services/adminService';
 import { User, UserRole } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -24,6 +25,8 @@ export const AdminDashboard: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const messageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
+  // Tab navigation
+  const [activeTab, setActiveTab] = useState<'users' | 'catalogs'>('users');
   // Modal state for role change confirmation
   const [roleChangeModal, setRoleChangeModal] = useState<{
     isOpen: boolean;
@@ -268,7 +271,36 @@ export const AdminDashboard: React.FC = () => {
         </p>
       </div>
 
-      {/* Inline banners for feedback */}
+      {/* Tab Navigation */}
+      <div className="flex space-x-4 border-b border-stone-200">
+        <button
+          onClick={() => setActiveTab('users')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'users'
+              ? 'text-earth-600 border-b-2 border-earth-600'
+              : 'text-stone-600 hover:text-earth-600'
+          }`}
+        >
+          <Users className="w-4 h-4 inline mr-2" />
+          Usuarios
+        </button>
+        <button
+          onClick={() => setActiveTab('catalogs')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'catalogs'
+              ? 'text-earth-600 border-b-2 border-earth-600'
+              : 'text-stone-600 hover:text-earth-600'
+          }`}
+        >
+          <Settings className="w-4 h-4 inline mr-2" />
+          Catálogos
+        </button>
+      </div>
+
+      {/* Users Section */}
+      {activeTab === 'users' && (
+        <>
+          {/* Inline banners for feedback */}
       {successMessage && (
         <div
           role="status"
@@ -488,6 +520,8 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </Modal>
       )}
+        </>
+      )}
 
       {/* Create User Modal */}
       <Modal
@@ -692,6 +726,14 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Catalog Management Section */}
+      {activeTab === 'catalogs' && (
+        <CatalogManagement
+          onSuccess={(message) => flashMessage(setSuccessMessage, message)}
+          onError={(message) => flashMessage(setErrorMessage, message)}
+        />
+      )}
     </div>
   );
 };

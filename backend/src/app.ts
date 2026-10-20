@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.routes';
 import fossilRoutes from './routes/fossil.routes';
 import expertRoutes from './routes/expert.routes';
 import adminRoutes from './routes/admin.routes';
+import catalogRoutes from './routes/catalog.routes';
 import path from 'path';
 
 const app = express();
@@ -27,6 +28,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/fossils', fossilRoutes);
 app.use('/api/experts', expertRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/catalog', catalogRoutes);
 
 // Error handling
 app.use(notFoundHandler);

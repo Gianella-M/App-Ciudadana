@@ -225,39 +225,23 @@ export const FossilDetail: React.FC = () => {
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-stone-500">Tipo de Fósil</p>
-            <p className="font-medium text-stone-800">{fossil.fossilType}</p>
+            <p className="font-medium text-stone-800">{fossil.fossilTypeModel?.name || fossil.fossilType}</p>
           </div>
           <div>
             <p className="text-sm text-stone-500">Material</p>
-            <p className="font-medium text-stone-800">{fossil.materialType}</p>
+            <p className="font-medium text-stone-800">{fossil.materialTypeModel?.name || fossil.materialType}</p>
           </div>
           <div>
             <p className="text-sm text-stone-500">Tipo de Lugar</p>
-            <p className="font-medium text-stone-800">{fossil.placeType}</p>
+            <p className="font-medium text-stone-800">{fossil.placeTypeModel?.name || fossil.placeType}</p>
           </div>
           <div>
             <p className="text-sm text-stone-500">Relación con el Edificio</p>
             <p className="font-medium text-stone-800">
-              {{
-                PROPIETARIO: 'Propietario',
-                INQUILINO: 'Inquilino',
-                VECINO: 'Vecino',
-                TRANSEUNTE: 'Transeúnte',
-                OTRO: 'Otro',
-              }[fossil.buildingRelation]}
+              {fossil.buildingRelationModel?.name || fossil.buildingRelation}
             </p>
           </div>
-          <div>
-            <p className="text-sm text-stone-500">Rango de Edad</p>
-            <p className="font-medium text-stone-800">
-              {{
-                UNDER_18: 'Menos de 18 años',
-                AGE_18_30: '18 - 30 años',
-                AGE_31_50: '31 - 50 años',
-                AGE_51_PLUS: 'Más de 50 años',
-              }[fossil.ageRange]}
-            </p>
-          </div>
+          {/* Age range field removed - not part of current schema */}
           <div>
             <p className="text-sm text-stone-500">Consulta en Internet</p>
             <p className="font-medium text-stone-800">{fossil.internetConsultation ? 'Sí' : 'No'}</p>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fossilService } from '../services/fossilService';
-import { FossilRecord } from '../types';
+import { catalogService } from '../services/catalogService';
+import { FossilRecord, FossilTypeModel, MaterialTypeModel } from '../types';
 import { FossilCard } from '../components/FossilCard';
 import { EmptyState } from '../components/ui/EmptyState';
 import { CardSkeleton } from '../components/ui/LoadingSkeleton';
@@ -14,9 +15,31 @@ export const Catalog: React.FC = () => {
   const [materialTypeFilter, setMaterialTypeFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<string>('newest');
 
+  // Catalog data for filters
+  const [fossilTypes, setFossilTypes] = useState<FossilTypeModel[]>([]);
+  const [materialTypes, setMaterialTypes] = useState<MaterialTypeModel[]>([]);
+  const [loadingCatalogs, setLoadingCatalogs] = useState(false);
+
   useEffect(() => {
     loadApprovedFossils();
+    loadCatalogData();
   }, []);
+
+  const loadCatalogData = async () => {
+    setLoadingCatalogs(true);
+    try {
+      const [fossilTypesData, materialTypesData] = await Promise.all([
+        catalogService.getActiveFossilTypes(),
+        catalogService.getActiveMaterialTypes(),
+      ]);
+      setFossilTypes(fossilTypesData);
+      setMaterialTypes(materialTypesData);
+    } catch (error) {
+      console.error('Error loading catalog data:', error);
+    } finally {
+      setLoadingCatalogs(false);
+    }
+  };
 
   const loadApprovedFossils = async () => {
     setLoading(true);
@@ -38,8 +61,8 @@ export const Catalog: React.FC = () => {
         (fossil.description?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
         (fossil.address?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
       
-      const matchesType = fossilTypeFilter === 'ALL' || fossil.fossilType === fossilTypeFilter;
-      const matchesMaterial = materialTypeFilter === 'ALL' || fossil.materialType === materialTypeFilter;
+      const matchesType = fossilTypeFilter === 'ALL' || fossil.fossilTypeId === fossilTypeFilter;
+      const matchesMaterial = materialTypeFilter === 'ALL' || fossil.materialTypeId === materialTypeFilter;
 
       return matchesSearch && matchesType && matchesMaterial;
     })
@@ -91,34 +114,40 @@ export const Catalog: React.FC = () => {
           </div>
 
           {/* Fossil Type Filter */}
-          <select
-            className="input-field w-full"
-            value={fossilTypeFilter}
-            onChange={(e) => setFossilTypeFilter(e.target.value)}
-          >
-            <option value="ALL">Todos los tipos</option>
-            <option value="MOLUSCO">Molusco</option>
-            <option value="VEGETAL">Vegetal</option>
-            <option value="VERTEBRADO">Vertebrado</option>
-            <option value="INVERTEBRADO">Invertebrado</option>
-            <option value="OTRO">Otro</option>
-            <option value="DESCONOCIDO">Desconocido</option>
-          </select>
+          {loadingCatalogs ? (
+            <div className="input-field w-full text-stone-500">Cargando tipos...</div>
+          ) : (
+            <select
+              className="input-field w-full"
+              value={fossilTypeFilter}
+              onChange={(e) => setFossilTypeFilter(e.target.value)}
+            >
+              <option value="ALL">Todos los tipos</option>
+              {fossilTypes.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {/* Material Type Filter */}
-          <select
-            className="input-field w-full"
-            value={materialTypeFilter}
-            onChange={(e) => setMaterialTypeFilter(e.target.value)}
-          >
-            <option value="ALL">Todos los materiales</option>
-            <option value="CALIZA">Caliza</option>
-            <option value="ARCILLA">Arcilla</option>
-            <option value="SILICE">Sílice</option>
-            <option value="HUESO">Hueso</option>
-            <option value="MADERA">Madera</option>
-            <option value="OTRO">Otro</option>
-          </select>
+          {loadingCatalogs ? (
+            <div className="input-field w-full text-stone-500">Cargando materiales...</div>
+          ) : (
+            <select
+              className="input-field w-full"
+              value={materialTypeFilter}
+              onChange={(e) => setMaterialTypeFilter(e.target.value)}
+            >
+              <option value="ALL">Todos los materiales</option>
+              {materialTypes.map((type) => (
+                <option key={type.id} value={type.id}>
+                  {type.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         {/* Sort */}

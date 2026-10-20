@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fossilService } from '../services/fossilService';
-import { FossilRecord } from '../types';
+import { catalogService } from '../services/catalogService';
+import { FossilRecord, FossilTypeModel, MaterialTypeModel } from '../types';
 import { FossilCard } from '../components/FossilCard';
 import { SearchBar } from '../components/ui/SearchBar';
 import { FilterPanel } from '../components/ui/FilterPanel';
@@ -21,9 +22,31 @@ export const Fossils: React.FC = () => {
     materialType: '',
   });
 
+  // Catalog data for filters
+  const [fossilTypes, setFossilTypes] = useState<FossilTypeModel[]>([]);
+  const [materialTypes, setMaterialTypes] = useState<MaterialTypeModel[]>([]);
+  const [loadingCatalogs, setLoadingCatalogs] = useState(false);
+
   useEffect(() => {
     loadFossils();
+    loadCatalogData();
   }, []);
+
+  const loadCatalogData = async () => {
+    setLoadingCatalogs(true);
+    try {
+      const [fossilTypesData, materialTypesData] = await Promise.all([
+        catalogService.getActiveFossilTypes(),
+        catalogService.getActiveMaterialTypes(),
+      ]);
+      setFossilTypes(fossilTypesData);
+      setMaterialTypes(materialTypesData);
+    } catch (error) {
+      console.error('Error loading catalog data:', error);
+    } finally {
+      setLoadingCatalogs(false);
+    }
+  };
 
   const loadFossils = async () => {
     try {
@@ -38,25 +61,21 @@ export const Fossils: React.FC = () => {
   };
 
   const filteredFossils = fossils.filter((fossil) => {
+    const fossilTypeName = fossil.fossilTypeModel?.name || fossil.fossilType || '';
     const matchesSearch = 
-      fossil.fossilType.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      fossilTypeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       fossil.address.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesType = !filters.fossilType || fossil.fossilType === filters.fossilType;
+    const matchesType = !filters.fossilType || fossil.fossilTypeId === filters.fossilType;
     const matchesStatus = !filters.status || fossil.status === filters.status;
-    const matchesMaterial = !filters.materialType || fossil.materialType === filters.materialType;
+    const matchesMaterial = !filters.materialType || fossil.materialTypeId === filters.materialType;
 
     return matchesSearch && matchesType && matchesStatus && matchesMaterial;
   });
 
-  const fossilTypeOptions = [
-    { label: 'Molusco', value: 'MOLUSCO' },
-    { label: 'Vegetal', value: 'VEGETAL' },
-    { label: 'Vertebrado', value: 'VERTEBRADO' },
-    { label: 'Invertebrado', value: 'INVERTEBRADO' },
-    { label: 'Otro', value: 'OTRO' },
-    { label: 'Desconocido', value: 'DESCONOCIDO' },
-  ];
+  const fossilTypeOptions = loadingCatalogs
+    ? [{ label: 'Cargando...', value: '' }]
+    : fossilTypes.map(type => ({ label: type.name, value: type.id }));
 
   const statusOptions = [
     { label: 'Aprobado', value: 'APROBADO' },
@@ -64,14 +83,9 @@ export const Fossils: React.FC = () => {
     { label: 'Rechazado', value: 'RECHAZADO' },
   ];
 
-  const materialOptions = [
-    { label: 'Caliza', value: 'CALIZA' },
-    { label: 'Arcilla', value: 'ARCILLA' },
-    { label: 'Sílice', value: 'SILICE' },
-    { label: 'Hueso', value: 'HUESO' },
-    { label: 'Madera', value: 'MADERA' },
-    { label: 'Otro', value: 'OTRO' },
-  ];
+  const materialOptions = loadingCatalogs
+    ? [{ label: 'Cargando...', value: '' }]
+    : materialTypes.map(type => ({ label: type.name, value: type.id }));
 
   const filterGroups = [
     {

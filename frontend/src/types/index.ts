@@ -39,13 +39,32 @@ export interface RegisterData {
 // Fossil types
 export type ApprovalStatus = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
 
+// Deprecated: Use FossilTypeModel from catalog instead
 export type FossilType = 'MOLUSCO' | 'VEGETAL' | 'VERTEBRADO' | 'INVERTEBRADO' | 'OTRO' | 'DESCONOCIDO';
 
+// Deprecated: Use MaterialTypeModel from catalog instead
 export type MaterialType = 'CALIZA' | 'ARCILLA' | 'SILICE' | 'HUESO' | 'MADERA' | 'OTRO';
 
+// Deprecated: Use PlaceTypeModel from catalog instead
 export type PlaceType = 'EDIFICIO' | 'PARQUE' | 'CALLE' | 'PLAZA' | 'CONSTRUCCION' | 'OTRO';
 
+// Deprecated: Use BuildingRelationModel from catalog instead
 export type BuildingRelation = 'PROPIETARIO' | 'INQUILINO' | 'VECINO' | 'TRANSEUNTE' | 'OTRO';
+
+// Catalog types
+export interface CatalogType {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FossilTypeModel extends CatalogType {}
+export interface MaterialTypeModel extends CatalogType {}
+export interface PlaceTypeModel extends CatalogType {}
+export interface BuildingRelationModel extends CatalogType {}
 
 export interface FossilImage {
   id: string;
@@ -75,15 +94,19 @@ export interface FossilRecord {
   user?: User;
   title: string;
   description?: string;
-  placeType: PlaceType;
+  // Deprecated: Use placeTypeModel.name instead
+  placeType?: PlaceType;
   latitude: number;
   longitude: number;
   address: string;
-  buildingRelation: BuildingRelation;
-  fossilType: FossilType;
+  // Deprecated: Use buildingRelationModel.name instead
+  buildingRelation?: BuildingRelation;
+  // Deprecated: Use fossilTypeModel.name instead
+  fossilType?: FossilType;
   era?: Era;
   internetConsultation: boolean;
-  materialType: MaterialType;
+  // Deprecated: Use materialTypeModel.name instead
+  materialType?: MaterialType;
   images: FossilImage[];
   comments?: string;
   consent: boolean;
@@ -97,22 +120,32 @@ export interface FossilRecord {
   publicNotes?: string;
   createdAt: string;
   updatedAt: string;
+  // Catalog relations - primary source of truth
+  fossilTypeId?: string;
+  fossilTypeModel?: FossilTypeModel;
+  materialTypeId?: string;
+  materialTypeModel?: MaterialTypeModel;
+  placeTypeId?: string;
+  placeTypeModel?: PlaceTypeModel;
+  buildingRelationId?: string;
+  buildingRelationModel?: BuildingRelationModel;
 }
 
 export interface FossilFormData {
   title: string;
   description?: string;
-  placeType: PlaceType;
   latitude: number;
   longitude: number;
   address: string;
-  buildingRelation: BuildingRelation;
-  fossilType: FossilType;
   internetConsultation: boolean;
-  materialType: MaterialType;
   images: File[];
   comments?: string;
   consent: boolean;
+  // Catalog IDs - primary source of truth
+  fossilTypeId?: string;
+  materialTypeId?: string;
+  placeTypeId?: string;
+  buildingRelationId?: string;
 }
 
 // Dashboard types

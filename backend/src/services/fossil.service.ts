@@ -2,10 +2,18 @@ import prisma from '../config/database';
 import { ApprovalStatus } from '@prisma/client';
 
 export const createFossil = async (userId: string, data: any, imagePaths: string[]) => {
+  // Extract catalog IDs from the request data
+  const { fossilTypeId, materialTypeId, placeTypeId, buildingRelationId, ...restData } = data;
+
   return await prisma.fossilRecord.create({
     data: {
       userId,
-      ...data,
+      ...restData,
+      // Use catalog IDs exclusively
+      fossilTypeId,
+      materialTypeId,
+      placeTypeId,
+      buildingRelationId,
       images: {
         create: imagePaths.map((imagePath, i) => ({
           imagePath,
@@ -26,6 +34,10 @@ export const createFossil = async (userId: string, data: any, imagePaths: string
       images: {
         orderBy: { order: 'asc' },
       },
+      fossilTypeModel: true,
+      materialTypeModel: true,
+      placeTypeModel: true,
+      buildingRelationModel: true,
     },
   });
 };
@@ -47,6 +59,10 @@ export const getFossils = async (page: number = 1, pageSize: number = 10) => {
             },
           },
           images: true,
+          fossilTypeModel: true,
+          materialTypeModel: true,
+          placeTypeModel: true,
+          buildingRelationModel: true,
         },
     }),
     prisma.fossilRecord.count(),
@@ -74,6 +90,10 @@ export const getFossilById = async (id: string) => {
         },
       },
       images: true,
+      fossilTypeModel: true,
+      materialTypeModel: true,
+      placeTypeModel: true,
+      buildingRelationModel: true,
     },
   });
 
@@ -97,6 +117,10 @@ export const getApprovedFossils = async () => {
         },
       },
       images: true,
+      fossilTypeModel: true,
+      materialTypeModel: true,
+      placeTypeModel: true,
+      buildingRelationModel: true,
     },
   });
 };
@@ -107,6 +131,10 @@ export const getMyFossils = async (userId: string) => {
     orderBy: { createdAt: 'desc' },
     include: {
       images: true,
+      fossilTypeModel: true,
+      materialTypeModel: true,
+      placeTypeModel: true,
+      buildingRelationModel: true,
     },
   });
 };
@@ -125,6 +153,10 @@ export const updateFossil = async (id: string, data: any) => {
         },
       },
       images: true,
+      fossilTypeModel: true,
+      materialTypeModel: true,
+      placeTypeModel: true,
+      buildingRelationModel: true,
     },
   });
 };
@@ -283,6 +315,10 @@ export const getPendingFossils = async () => {
         },
       },
       images: true,
+      fossilTypeModel: true,
+      materialTypeModel: true,
+      placeTypeModel: true,
+      buildingRelationModel: true,
     },
   });
 };
@@ -337,7 +373,7 @@ export const getStats = async (): Promise<StatsResponse> => {
 };
 
 /**
- * The 7 fields the expert is allowed to edit on a PENDIENTE fossil.
+ * The fields the expert is allowed to edit on a PENDIENTE fossil.
  * Source of truth: spec.md → Requirement: Expert Can Edit Fossil Data.
  * Centralized as a `const` so the controller, the service, and the
  * tests can all reference the same list.
@@ -345,9 +381,11 @@ export const getStats = async (): Promise<StatsResponse> => {
 export const EDITABLE_FOSSIL_FIELDS = [
   'title',
   'description',
-  'fossilType',
+  'fossilTypeId',
+  'materialTypeId',
+  'placeTypeId',
+  'buildingRelationId',
   'era',
-  'buildingRelation',
   'latitude',
   'longitude',
 ] as const;
@@ -429,6 +467,10 @@ export const updateFossilByExpert = async (
           email: true,
         },
       },
+      fossilTypeModel: true,
+      materialTypeModel: true,
+      placeTypeModel: true,
+      buildingRelationModel: true,
     },
   });
 };

@@ -259,14 +259,14 @@ export const MapView: React.FC = () => {
               >
                 <Popup>
                   <div className="p-3 min-w-[250px]">
-                    <h3 className="font-bold text-earth-700 mb-2">{fossil.fossilType}</h3>
+                    <h3 className="font-bold text-earth-700 mb-2">{fossil.fossilTypeModel?.name || fossil.fossilType}</h3>
                     <div className="space-y-1 text-sm text-stone-600 mb-3">
                       <div className="flex items-center space-x-2">
                         <MapPin className="w-4 h-4" />
                         <span className="truncate">{fossil.address}</span>
                       </div>
-                      <p><strong>Material:</strong> {fossil.materialType}</p>
-                      <p><strong>Registrado por:</strong> {fossil.user?.name || 'Anónimo'}</p>
+                      <p><strong>Material:</strong> {fossil.materialTypeModel?.name || fossil.materialType}</p>
+                      <p><strong>Registrado por:</strong> {fossil.user ? `${fossil.user.firstName} ${fossil.user.lastName}` : 'Anónimo'}</p>
                       <p><strong>Estado:</strong> {fossil.status}</p>
                     </div>
                     {popupImage ? (

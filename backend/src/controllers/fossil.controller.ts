@@ -15,6 +15,11 @@ export const createFossil = async (req: AuthRequest, res: Response) => {
       longitude: parseFloat(req.body.longitude),
       internetConsultation: req.body.internetConsultation === 'true',
       consent: req.body.consent === 'true',
+      // Handle catalog IDs
+      fossilTypeId: req.body.fossilTypeId || undefined,
+      materialTypeId: req.body.materialTypeId || undefined,
+      placeTypeId: req.body.placeTypeId || undefined,
+      buildingRelationId: req.body.buildingRelationId || undefined,
     };
 
     const filenames = files.map((f) => f.filename);

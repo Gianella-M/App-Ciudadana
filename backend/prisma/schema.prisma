@@ -24,48 +24,98 @@ enum ApprovalStatus {
   RECHAZADO
 }
 
-enum FossilType {
-  MOLUSCO
-  VEGETAL
-  VERTEBRADO
-  INVERTEBRADO
-  OTRO
-  DESCONOCIDO
-}
+// Deprecated: Use FossilTypeModel table instead
+// enum FossilType {
+//   MOLUSCO
+//   VEGETAL
+//   VERTEBRADO
+//   INVERTEBRADO
+//   OTRO
+//   DESCONOCIDO
+// }
 
-enum MaterialType {
-  CALIZA
-  ARCILLA
-  SILICE
-  HUESO
-  MADERA
-  OTRO
-}
+// Deprecated: Use MaterialTypeModel table instead
+// enum MaterialType {
+//   CALIZA
+//   ARCILLA
+//   SILICE
+//   HUESO
+//   MADERA
+//   OTRO
+// }
 
-enum PlaceType {
-  EDIFICIO
-  PARQUE
-  CALLE
-  PLAZA
-  CONSTRUCCION
-  OTRO
-}
+// Deprecated: Use PlaceTypeModel table instead
+// enum PlaceType {
+//   EDIFICIO
+//   PARQUE
+//   CALLE
+//   PLAZA
+//   CONSTRUCCION
+//   OTRO
+// }
 
-
-
-enum BuildingRelation {
-  PROPIETARIO
-  INQUILINO
-  VECINO
-  TRANSEUNTE
-  OTRO
-}
+// Deprecated: Use BuildingRelationModel table instead
+// enum BuildingRelation {
+//   PROPIETARIO
+//   INQUILINO
+//   VECINO
+//   TRANSEUNTE
+//   OTRO
+// }
 
 enum Era {
   PRECAMBRICO
   PALEOZOICO
   MESOZOICO
   CENOZOICO
+}
+
+//
+// CATALOG MODELS
+//
+
+model FossilTypeModel {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  fossilRecords FossilRecord[]
+}
+
+model MaterialTypeModel {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  fossilRecords FossilRecord[]
+}
+
+model PlaceTypeModel {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  fossilRecords FossilRecord[]
+}
+
+model BuildingRelationModel {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  fossilRecords FossilRecord[]
 }
 
 //
@@ -113,11 +163,28 @@ model FossilRecord {
   title             String?
   description       String?
 
-  placeType         PlaceType
-  buildingRelation  BuildingRelation
+  // Deprecated: Use placeTypeId instead
+  // placeType         PlaceType
+  // Deprecated: Use buildingRelationId instead
+  // buildingRelation  BuildingRelation
 
-  fossilType        FossilType
-  materialType      MaterialType
+  // Deprecated: Use fossilTypeId instead
+  // fossilType        FossilType
+  // Deprecated: Use materialTypeId instead
+  // materialType      MaterialType
+
+  // Relations to catalog models
+  fossilTypeId      String
+  fossilTypeModel   FossilTypeModel @relation(fields: [fossilTypeId], references: [id])
+
+  materialTypeId    String
+  materialTypeModel MaterialTypeModel @relation(fields: [materialTypeId], references: [id])
+
+  placeTypeId       String
+  placeTypeModel    PlaceTypeModel @relation(fields: [placeTypeId], references: [id])
+
+  buildingRelationId   String
+  buildingRelationModel BuildingRelationModel @relation(fields: [buildingRelationId], references: [id])
 
   //
   // ERA GEOLOGICA
