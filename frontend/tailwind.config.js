@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -8,29 +9,32 @@ export default {
     extend: {
       colors: {
         // Geology/nature inspired palette
+        // stone uses CSS variables so the whole app can switch to dark mode
         stone: {
-          50: '#fafaf9',
-          100: '#f5f5f4',
-          200: '#e7e5e4',
-          300: '#d6d3d1',
-          400: '#a8a29e',
-          500: '#78716c',
-          600: '#57534e',
-          700: '#44403c',
-          800: '#292524',
-          900: '#1c1917',
+          50: 'rgb(var(--stone-50) / <alpha-value>)',
+          100: 'rgb(var(--stone-100) / <alpha-value>)',
+          200: 'rgb(var(--stone-200) / <alpha-value>)',
+          300: 'rgb(var(--stone-300) / <alpha-value>)',
+          400: 'rgb(var(--stone-400) / <alpha-value>)',
+          500: 'rgb(var(--stone-500) / <alpha-value>)',
+          600: 'rgb(var(--stone-600) / <alpha-value>)',
+          700: 'rgb(var(--stone-700) / <alpha-value>)',
+          800: 'rgb(var(--stone-800) / <alpha-value>)',
+          900: 'rgb(var(--stone-900) / <alpha-value>)',
         },
+        // earth and fossil are also variable-driven so dark mode can retint
+        // surfaces, borders and gradients from the same token set
         earth: {
-          50: '#fdf8f6',
-          100: '#f2e8e5',
-          200: '#eaddd7',
-          300: '#e0cec7',
-          400: '#d2bab0',
-          500: '#8B7355',
-          600: '#6b5a45',
-          700: '#5a4a3a',
-          800: '#4a3d30',
-          900: '#3f3429',
+          50: 'rgb(var(--earth-50) / <alpha-value>)',
+          100: 'rgb(var(--earth-100) / <alpha-value>)',
+          200: 'rgb(var(--earth-200) / <alpha-value>)',
+          300: 'rgb(var(--earth-300) / <alpha-value>)',
+          400: 'rgb(var(--earth-400) / <alpha-value>)',
+          500: 'rgb(var(--earth-500) / <alpha-value>)',
+          600: 'rgb(var(--earth-600) / <alpha-value>)',
+          700: 'rgb(var(--earth-700) / <alpha-value>)',
+          800: 'rgb(var(--earth-800) / <alpha-value>)',
+          900: 'rgb(var(--earth-900) / <alpha-value>)',
         },
         nature: {
           50: '#f0fdf4',
@@ -45,16 +49,16 @@ export default {
           900: '#14532d',
         },
         fossil: {
-          50: '#faf7f2',
-          100: '#f5efe6',
-          200: '#e8dcc8',
-          300: '#d4c4a8',
-          400: '#bfae8a',
-          500: '#a8976e',
-          600: '#8c7d5a',
-          700: '#73664d',
-          800: '#5e5540',
-          900: '#4d4635',
+          50: 'rgb(var(--fossil-50) / <alpha-value>)',
+          100: 'rgb(var(--fossil-100) / <alpha-value>)',
+          200: 'rgb(var(--fossil-200) / <alpha-value>)',
+          300: 'rgb(var(--fossil-300) / <alpha-value>)',
+          400: 'rgb(var(--fossil-400) / <alpha-value>)',
+          500: 'rgb(var(--fossil-500) / <alpha-value>)',
+          600: 'rgb(var(--fossil-600) / <alpha-value>)',
+          700: 'rgb(var(--fossil-700) / <alpha-value>)',
+          800: 'rgb(var(--fossil-800) / <alpha-value>)',
+          900: 'rgb(var(--fossil-900) / <alpha-value>)',
         },
         geology: {
           50: '#f9f7f4',

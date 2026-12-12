@@ -1,5 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { MainLayout } from './layouts/MainLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { HomeRedirect } from './components/HomeRedirect';
@@ -18,11 +20,26 @@ import { ExpertDashboard } from './pages/ExpertDashboard';
 import { ExpertFossilEdit } from './pages/ExpertFossilEdit';
 import { OperatorDashboard } from './pages/OperatorDashboard';
 import { CitizenDashboard } from './pages/CitizenDashboard';
+import { Settings } from './pages/Settings';
+
+// Applies the `.dark` class based on the resolved theme (light / dark /
+// system). The preference itself lives in ThemeContext + localStorage.
+const RouteThemeSync = () => {
+  const { resolvedTheme } = useTheme();
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
+  }, [resolvedTheme]);
+
+  return null;
+};
 
 function App() {
   return (
     <AuthProvider>
+      <ThemeProvider>
       <Router>
+        <RouteThemeSync />
         <div className="min-h-screen flex flex-col bg-fossil-100">
           <Routes>
             <Route path="/" element={<MainLayout fullWidth><HomeRedirect /></MainLayout>} />
@@ -113,11 +130,21 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            
+
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <MainLayout><Settings /></MainLayout>
+                </ProtectedRoute>
+              }
+            />
+
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </Router>
+      </ThemeProvider>
     </AuthProvider>
   );
 }

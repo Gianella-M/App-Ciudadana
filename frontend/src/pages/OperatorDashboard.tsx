@@ -86,7 +86,7 @@ export const OperatorDashboard: React.FC = () => {
         />
       </div>
 
-      <div className="card">
+      <div className="card dark:bg-stone-100 dark:border dark:border-stone-300">
         <h2 className="text-xl font-bold text-earth-700 mb-4">Gestión de Registros</h2>
         
         <div className="flex flex-col md:flex-row gap-4 mb-6">

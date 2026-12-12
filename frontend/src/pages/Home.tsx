@@ -60,7 +60,7 @@ export const Home: React.FC = () => {
               <span className="block text-nature-300">Corrientes</span>
             </h1>
             
-            <p className="text-xl md:text-2xl text-earth-100/90 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl text-earth-100/90 dark:text-stone-700/90 max-w-2xl mx-auto leading-relaxed">
               Descubre, documenta y contribuye al patrimonio geológico de nuestra ciudad. 
               Cada hallazgo cuenta una historia de millones de años.
             </p>

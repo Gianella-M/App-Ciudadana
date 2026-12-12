@@ -93,7 +93,7 @@ export const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, title }) =
                 type="button"
                 onClick={(e) => { e.stopPropagation(); goPrev(); }}
                 aria-label="Imagen anterior"
-                className="absolute top-1/2 left-2 -translate-y-1/2 bg-white/90 hover:bg-white text-stone-800 rounded-full p-2 shadow-md transition-colors"
+                className="absolute top-1/2 left-2 -translate-y-1/2 bg-white/90 hover:bg-white text-[#292524] rounded-full p-2 shadow-md transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -101,7 +101,7 @@ export const ImageCarousel: React.FC<ImageCarouselProps> = ({ images, title }) =
                 type="button"
                 onClick={(e) => { e.stopPropagation(); goNext(); }}
                 aria-label="Imagen siguiente"
-                className="absolute top-1/2 right-2 -translate-y-1/2 bg-white/90 hover:bg-white text-stone-800 rounded-full p-2 shadow-md transition-colors"
+                className="absolute top-1/2 right-2 -translate-y-1/2 bg-white/90 hover:bg-white text-[#292524] rounded-full p-2 shadow-md transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>

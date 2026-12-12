@@ -2,10 +2,257 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Theme tokens
+   --------------------------------------------------------------------------
+   stone, earth and fossil are variable-driven palettes: every bg-*, text-*,
+   border-*, ring-* and gradient stop (from-/to-/via-) resolves through these
+   custom properties, so the dark theme is a token remap instead of per-page
+   exceptions.
+
+   nature, amber, red, green and blue stay static because their dark shades
+   are also used as button/badge backgrounds; only their light tints and dark
+   text shades are adjusted through the overrides below.
+   ========================================================================== */
+:root {
+  /* stone — neutral warm gray (light theme = original palette) */
+  --stone-50: 250 250 249;
+  --stone-100: 245 245 244;
+  --stone-200: 231 229 228;
+  --stone-300: 214 211 209;
+  --stone-400: 168 162 158;
+  --stone-500: 120 113 108;
+  --stone-600: 87 83 78;
+  --stone-700: 68 64 60;
+  --stone-800: 41 37 36;
+  --stone-900: 28 25 23;
+
+  /* earth — brand browns (light theme = original palette) */
+  --earth-50: 253 248 246;
+  --earth-100: 242 232 229;
+  --earth-200: 234 221 215;
+  --earth-300: 224 206 199;
+  --earth-400: 210 186 176;
+  --earth-500: 139 115 85;
+  --earth-600: 107 90 69;
+  --earth-700: 90 74 58;
+  --earth-800: 74 61 48;
+  --earth-900: 63 52 41;
+
+  /* fossil — warm parchment neutrals (light theme = original palette) */
+  --fossil-50: 250 247 242;
+  --fossil-100: 245 239 230;
+  --fossil-200: 232 220 200;
+  --fossil-300: 212 196 168;
+  --fossil-400: 191 174 138;
+  --fossil-500: 168 151 110;
+  --fossil-600: 140 125 90;
+  --fossil-700: 115 102 77;
+  --fossil-800: 94 85 64;
+  --fossil-900: 77 70 53;
+
+  /* Semantic tokens consumed by the shared component classes */
+  --fu-bg: #fafaf9;
+  --fu-surface: #f5f5f4;
+  --fu-card: #ffffff;
+  --fu-panel: #ffffff;
+  --fu-input: #ffffff;
+  --fu-text: #1c1917;
+  --fu-text-secondary: #78716c;
+  --fu-border: #e7e5e4;
+  --fu-accent: #8b7355;
+  --fu-accent-strong: #5a4a3a;
+}
+
+/* Dark theme: warm earth / charcoal-brown palette designed for Fósiles
+   Urbanos. stone-800/900 intentionally stay dark because they are used as
+   dark backgrounds (footer, tooltip); their text usages are overridden. */
+.dark {
+  /* stone — marrón carbón / madera */
+  --stone-50: 33 29 25;     /* #211D19 fondo principal */
+  --stone-100: 48 40 32;    /* #302820 superficie */
+  --stone-200: 74 61 44;    /* #4A3D2C bordes y rellenos elevados */
+  --stone-300: 84 71 57;    /* #544739 borde medio */
+  --stone-400: 107 91 71;   /* #6B5B47 borde fuerte */
+  --stone-500: 183 161 129;/* #B7A181 texto tenue (>=4.5:1 sobre tarjeta) */
+  --stone-600: 201 187 164; /* #C9BBA4 texto secundario */
+  --stone-700: 233 223 208; /* #E9DFD0 texto principal */
+  --stone-800: 43 36 28;    /* #2B241C footer / tooltip */
+  --stone-900: 34 28 21;    /* #221C15 fondo profundo */
+
+  /* earth — only the light tints are retinted; brand shades 400-900 keep
+     their original values so buttons, navbar and gradients stay on-brand */
+  --earth-50: 45 36 24;
+  --earth-100: 58 47 31;
+  --earth-200: 74 59 40;
+  --earth-300: 96 77 52;
+
+  /* fossil — warm brown ramp */
+  --fossil-50: 64 53 43;    /* #40352B */
+  --fossil-100: 33 29 25;   /* #211D19 */
+  --fossil-200: 74 61 44;   /* #4A3D2C */
+  --fossil-300: 96 80 58;   /* #60503A */
+  --fossil-400: 140 116 84; /* #8C7454 */
+  --fossil-500: 168 138 96; /* #A88A60 */
+  --fossil-600: 198 162 116;/* #C6A274 */
+  --fossil-700: 219 188 145;/* #DBBC91 */
+  --fossil-800: 232 205 168;/* #E8CDA8 */
+  --fossil-900: 240 224 197;/* #F0E0C5 */
+
+  /* Semantic tokens — dark theme */
+  --fu-bg: #211d19;
+  --fu-surface: #302820;
+  --fu-card: #40352b;
+  --fu-panel: #302820;
+  --fu-input: #302820;
+  --fu-text: #e9dfd0;
+  --fu-text-secondary: #c9bba4;
+  --fu-border: #544739;
+  --fu-accent: #d5a875;
+  --fu-accent-strong: #e3bc8f;
+}
+
 @layer base {
   body {
     @apply bg-stone-50 text-stone-900;
   }
+}
+
+/* Dark mode: body text defaults to the primary dark-theme text color */
+.dark body {
+  color: var(--fu-text);
+}
+
+/* Dark mode surfaces driven by semantic tokens */
+.dark .bg-white {
+  background-color: var(--fu-card);
+}
+
+/* stone text shades that map to dark values via variables
+   (stone-800/900 stay dark for bg usage) get explicit light text colors */
+.dark .text-stone-300 { color: #a5947b; }
+.dark .text-stone-400 { color: #a68f6e; }
+.dark .text-stone-800 { color: var(--fu-text); }
+.dark .text-stone-900 { color: #f2eadb; }
+.dark .placeholder-stone-400::placeholder { color: #a68f6e; }
+
+/* Borders and field outlines: keep separators and inputs defined on dark cards */
+.dark .border-stone-100 { border-color: #3a3026; }
+.dark .border-stone-200 { border-color: #544739; }
+.dark .input-field { border-color: #6b5b47; }
+
+/* Component classes built with @apply compile literal colors,
+   so they need explicit dark variants */
+.dark .section-title { color: var(--fu-accent-strong); }
+.dark .btn-secondary { color: var(--fu-text); }
+.dark .badge-success { color: #8fd4a8; }
+.dark .badge-warning { color: #f5d08a; }
+.dark .badge-danger { color: #f5a3a3; }
+.dark .badge-info { color: var(--fu-text); }
+.dark .input-field:focus { --tw-ring-color: #d5a875; }
+
+/* earth light shades are dark surfaces in dark mode, but they are also used
+   as light text over dark brand gradients (heroes, dashboard headers) */
+.dark .text-earth-50 { color: #fdf8f6; }
+.dark .text-earth-100 { color: #f2e8e5; }
+.dark .text-earth-100\/80 { color: rgb(242 232 229 / 0.8); }
+.dark .text-earth-200 { color: #eaddd7; }
+.dark .text-earth-300 { color: #e0cec7; }
+
+/* Dark accent text -> light readable variants */
+.dark .text-earth-500 { color: #c69a6b; }
+.dark .text-earth-600 { color: #d5a875; }
+.dark .text-earth-700 { color: #e3bc8f; }
+.dark .text-earth-800 { color: #efd6b8; }
+.dark .text-nature-500 { color: #36a875; }
+.dark .text-nature-600 { color: #4cc08f; }
+.dark .text-nature-700 { color: #7bd4a8; }
+.dark .text-nature-800 { color: #a8e8c8; }
+.dark .text-amber-600 { color: #e8bc60; }
+.dark .text-amber-700 { color: #f5d08a; }
+.dark .text-amber-800 { color: #fce3b0; }
+.dark .text-red-600 { color: #f27b7b; }
+.dark .text-red-700 { color: #f5a3a3; }
+.dark .text-red-800 { color: #f8c4c4; }
+.dark .text-green-600 { color: #4cc08f; }
+.dark .text-green-700 { color: #7bd4a8; }
+.dark .text-blue-700 { color: #7fb3e8; }
+
+/* Light accent backgrounds -> dark tinted surfaces
+   (earth and fossil tints are handled by their CSS variables) */
+.dark .bg-nature-50 { background-color: #0e2018; }
+.dark .bg-nature-100 { background-color: #143026; }
+.dark .bg-nature-200 { background-color: #1d4534; }
+.dark .bg-nature-300 { background-color: #2a5c44; }
+.dark .bg-amber-50 { background-color: #221a0c; }
+.dark .bg-amber-100 { background-color: #2c2210; }
+.dark .bg-amber-200 { background-color: #3b2e15; }
+.dark .bg-amber-300 { background-color: #4f3f1d; }
+.dark .bg-red-50 { background-color: #221013; }
+.dark .bg-red-100 { background-color: #2c1718; }
+.dark .bg-red-200 { background-color: #3a1f21; }
+.dark .bg-red-300 { background-color: #4d282b; }
+.dark .bg-green-50 { background-color: #0e2018; }
+.dark .bg-green-100 { background-color: #143026; }
+.dark .bg-green-200 { background-color: #1d4534; }
+.dark .bg-green-300 { background-color: #2a5c44; }
+.dark .bg-blue-50 { background-color: #101c2e; }
+.dark .bg-blue-200 { background-color: #1b3050; }
+
+/* Light accent borders -> dark variants */
+.dark .border-nature-200 { border-color: #1d4534; }
+.dark .border-nature-300 { border-color: #2a5c44; }
+.dark .border-amber-200 { border-color: #3b2e15; }
+.dark .border-amber-300 { border-color: #4f3f1d; }
+.dark .border-red-200 { border-color: #3a1f21; }
+.dark .border-red-300 { border-color: #4d282b; }
+.dark .border-green-200 { border-color: #1d4534; }
+.dark .border-green-300 { border-color: #2a5c44; }
+.dark .border-blue-200 { border-color: #1b3050; }
+
+/* Decorative stone gradients: keep their stops in the dark range so icon
+   bubbles don't turn light (stone-400..700 map to light text colors) */
+.dark .from-stone-400 {
+  --tw-gradient-from: #6b5b47;
+  --tw-gradient-to: rgb(107 91 71 / 0);
+}
+.dark .from-stone-600 {
+  --tw-gradient-from: #8c7a63;
+  --tw-gradient-to: rgb(140 122 99 / 0);
+}
+.dark .to-stone-600 {
+  --tw-gradient-to: #8c7a63;
+}
+
+/* Leaflet map: keep light tiles, adapt chrome and popups to the warm palette */
+.dark .leaflet-container {
+  background: #211d19;
+}
+.dark .leaflet-popup-content-wrapper {
+  background: #40352b;
+  color: #e9dfd0;
+  border-radius: 12px;
+}
+.dark .leaflet-popup-tip {
+  background: #40352b;
+}
+.dark .leaflet-popup-content {
+  margin: 12px 16px;
+}
+.dark .leaflet-control-zoom a {
+  background: #40352b;
+  color: #e9dfd0;
+  border-color: #544739;
+}
+.dark .leaflet-control-zoom a:hover {
+  background: #302820;
+}
+.dark .leaflet-control-attribution {
+  background: rgba(48, 40, 32, 0.85);
+  color: #c9bba4;
+}
+.dark .leaflet-control-attribution a {
+  color: #e3bc8f;
 }
 
 @layer components {
@@ -30,15 +277,18 @@
   }
 
   .input-field {
-    @apply w-full px-4 py-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-earth-500 focus:border-transparent outline-none transition-all shadow-sm bg-white focus:font-semibold;
+    @apply w-full px-4 py-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-earth-500 focus:border-transparent outline-none transition-all shadow-sm focus:font-semibold;
+    background-color: var(--fu-input);
   }
-  
+
   .card {
-    @apply bg-white rounded-xl shadow-md p-6 transition-all duration-200 hover:shadow-lg;
+    @apply rounded-xl shadow-md p-6 transition-all duration-200 hover:shadow-lg;
+    background-color: var(--fu-card);
   }
-  
+
   .card-plain {
-    @apply bg-white rounded-xl shadow-sm p-6;
+    @apply rounded-xl shadow-sm p-6;
+    background-color: var(--fu-panel);
   }
   
   .section-title {
