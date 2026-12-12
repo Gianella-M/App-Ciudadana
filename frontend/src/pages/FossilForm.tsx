@@ -1,7 +1,8 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
 import { catalogService } from '../services/catalogService';
+import { geocodingService } from '../services/geocodingService';
 import { FossilFormData, FossilTypeModel, MaterialTypeModel, PlaceTypeModel, BuildingRelationModel } from '../types';
 import {
   validateCoordinates,
@@ -9,7 +10,7 @@ import {
   MAX_FOSSIL_IMAGES,
   type FileValidationError,
 } from '../utils/validation';
-import { MapPin } from 'lucide-react';
+import { Check, Copy, Loader2, MapPin, Search } from 'lucide-react';
 import { DropZone } from '../components/DropZone';
 import { LocationMap } from '../components/LocationMap';
 
@@ -30,6 +31,18 @@ export const FossilForm: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
+  const [searchingAddress, setSearchingAddress] = useState(false);
+  const [geoNotice, setGeoNotice] = useState<{ type: 'info' | 'success' | 'error' | 'warning'; text: string } | null>(null);
+  const [addressWarning, setAddressWarning] = useState(false);
+  const [copiedCoord, setCopiedCoord] = useState<'lat' | 'lng' | null>(null);
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
+
+  // Geocoding sync state: coords are the source of truth, address is derived.
+  const reverseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const geoSeqRef = useRef(0);
+  const addressSeqRef = useRef(0);
+  const addressWasSyncedRef = useRef(false);
+  const lastSyncedAddressRef = useRef('');
 
   // Catalog data state
   const [fossilTypes, setFossilTypes] = useState<FossilTypeModel[]>([]);
@@ -38,17 +51,60 @@ export const FossilForm: React.FC = () => {
   const [buildingRelations, setBuildingRelations] = useState<BuildingRelationModel[]>([]);
   const [loadingCatalogs, setLoadingCatalogs] = useState(false);
 
+  const scheduleReverseGeocode = useCallback((lat: number, lng: number) => {
+    if (reverseTimerRef.current) {
+      clearTimeout(reverseTimerRef.current);
+    }
+    const addressSnapshot = addressSeqRef.current;
+    const seq = ++geoSeqRef.current;
+    reverseTimerRef.current = setTimeout(async () => {
+      setGeoNotice({ type: 'info', text: 'Buscando dirección para la ubicación...' });
+      try {
+        const displayName = await geocodingService.reverseGeocode(lat, lng);
+        if (seq !== geoSeqRef.current) return;
+        if (!displayName) {
+          setGeoNotice({ type: 'info', text: 'No se encontró una dirección para este punto. Podés escribirla manualmente.' });
+          return;
+        }
+        if (addressSeqRef.current !== addressSnapshot) {
+          // El usuario escribió en el campo mientras se resolvía: conservar su texto.
+          setGeoNotice({ type: 'info', text: `Dirección encontrada: ${displayName}` });
+          return;
+        }
+        lastSyncedAddressRef.current = displayName;
+        addressWasSyncedRef.current = true;
+        setAddressWarning(false);
+        setFormData((prev) => ({ ...prev, address: displayName }));
+        setGeoNotice({ type: 'success', text: 'Dirección actualizada. Verificá que el marcador coincida con el lugar donde encontraste el fósil.' });
+      } catch {
+        if (seq !== geoSeqRef.current) return;
+        setGeoNotice({
+          type: 'error',
+          text: 'No se pudo obtener la dirección automáticamente. Podés escribirla manualmente o ajustar el punto en el mapa.',
+        });
+      }
+    }, 800);
+  }, []);
+
   const handleGetLocation = () => {
     setGettingLocation(true);
+    setGeoNotice(null);
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setFormData({
-            ...formData,
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          });
+          const { latitude, longitude } = position.coords;
+          setFormData((prev) => ({
+            ...prev,
+            latitude,
+            longitude,
+          }));
           setGettingLocation(false);
+          setLocationConfirmed(true);
+          setGeoNotice({
+            type: 'info',
+            text: 'Ubicación obtenida. Verificá que el marcador coincida con el lugar donde encontraste el fósil.',
+          });
+          scheduleReverseGeocode(latitude, longitude);
         },
         (err) => {
           let msg = 'No se pudo obtener la ubicación. Por favor, ingrésela manualmente.';
@@ -102,6 +158,11 @@ export const FossilForm: React.FC = () => {
       return;
     }
 
+    if (!locationConfirmed) {
+      setError('Seleccioná la ubicación: usá «Usar mi ubicación», hacé click en el mapa o buscá una dirección válida.');
+      return;
+    }
+
     if (!formData.consent) {
       setError('Debe aceptar el consentimiento para publicar');
       return;
@@ -133,12 +194,112 @@ export const FossilForm: React.FC = () => {
     [loading, images.length]
   );
 
+  const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    addressSeqRef.current += 1;
+    const value = e.target.value;
+    setFormData((prev) => ({ ...prev, address: value }));
+    if (addressWasSyncedRef.current) {
+      // Distinguir dirección editada a mano de una dirección geocodificada:
+      // si difiere de la última sincronizada, las coordenadas pueden no corresponder.
+      setAddressWarning(value.trim() !== lastSyncedAddressRef.current);
+    }
+  };
+
+  const handleSearchAddress = async () => {
+    const query = (formData.address || '').trim();
+    if (!query) {
+      setError('Escribí una dirección para buscar');
+      return;
+    }
+    setError('');
+    setSearchingAddress(true);
+    setGeoNotice({ type: 'info', text: 'Buscando dirección...' });
+    // Invalidar cualquier geocodificación inversa pendiente o en curso.
+    geoSeqRef.current += 1;
+    if (reverseTimerRef.current) {
+      clearTimeout(reverseTimerRef.current);
+      reverseTimerRef.current = null;
+    }
+    try {
+      const result = await geocodingService.searchAddress(query);
+      if (!result) {
+        setLocationConfirmed(false);
+        setGeoNotice({
+          type: 'error',
+          text: 'No encontramos esa dirección en Corrientes Capital. Verificá el nombre de la calle y la altura, o seleccioná la ubicación directamente en el mapa.',
+        });
+        return;
+      }
+      if (result.kind === 'address' || result.kind === 'place') {
+        // Dirección completa o lugar identificable: candidato válido.
+        lastSyncedAddressRef.current = result.displayName || query;
+        addressWasSyncedRef.current = true;
+        setAddressWarning(false);
+        setLocationConfirmed(true);
+        setFormData((prev) => ({
+          ...prev,
+          latitude: result.lat,
+          longitude: result.lng,
+          address: result.displayName || prev.address || '',
+        }));
+        setGeoNotice({
+          type: 'success',
+          text: result.kind === 'address'
+            ? 'Dirección encontrada. Verificá que el marcador del mapa indique el lugar exacto donde encontraste el fósil; si es necesario, movelo manualmente.'
+            : 'Lugar encontrado. Verificá que el marcador del mapa marque el punto exacto; si es necesario, ajustalo manualmente.',
+        });
+        return;
+      }
+      // Calle sin altura o coincidencia ambigua: no se mueve el marcador.
+      setLocationConfirmed(false);
+      setGeoNotice({
+        type: 'warning',
+        text: result.kind === 'street'
+          ? `Encontramos "${result.displayName || query}", pero falta la altura. Agregá el número de calle o seleccioná el punto exacto en el mapa.`
+          : `No pudimos identificar "${query}" con precisión dentro de Corrientes Capital. Seleccioná el punto exacto en el mapa.`,
+      });
+    } catch {
+      setLocationConfirmed(false);
+      setGeoNotice({
+        type: 'error',
+        text: 'No se pudo buscar la dirección (servicio no disponible). Podés marcar el punto en el mapa o reintentar más tarde.',
+      });
+    } finally {
+      setSearchingAddress(false);
+    }
+  };
+
+  const selectedLat = formData.latitude;
+  const selectedLng = formData.longitude;
+
+  const handleCopyCoord = async (kind: 'lat' | 'lng', value: number) => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      setCopiedCoord(kind);
+      setTimeout(() => setCopiedCoord(null), 1500);
+    } catch {
+      // Portapapeles no disponible: el valor sigue visible para copiar manualmente.
+    }
+  };
+
   const handleLocationChange = useCallback((lat: number, lng: number) => {
     setFormData((prev) => ({
       ...prev,
       latitude: lat,
       longitude: lng,
     }));
+    // Click o arrastre del marcador = selección explícita del punto exacto.
+    setLocationConfirmed(true);
+    scheduleReverseGeocode(lat, lng);
+  }, [scheduleReverseGeocode]);
+
+  // Cancel pending debounced geocoding on unmount
+  useEffect(() => {
+    return () => {
+      if (reverseTimerRef.current) {
+        clearTimeout(reverseTimerRef.current);
+      }
+    };
   }, []);
 
   // Load catalog data on component mount
@@ -242,17 +403,101 @@ export const FossilForm: React.FC = () => {
                 longitude={formData.longitude ?? -58.8306}
                 onLocationChange={handleLocationChange}
               />
+              <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2">
+                <p className="text-xs font-medium text-stone-500 mb-1">Ubicación seleccionada</p>
+                {selectedLat == null || selectedLng == null ? (
+                  <p className="text-sm text-stone-500">Seleccioná una ubicación en el mapa</p>
+                ) : (
+                  <div className="flex flex-wrap gap-x-6 gap-y-1">
+                    {([
+                      ['lat', 'Latitud', selectedLat],
+                      ['lng', 'Longitud', selectedLng],
+                    ] as const).map(([kind, label, value]) => (
+                      <div key={kind} className="flex items-center space-x-1">
+                        <span className="text-sm text-stone-600">{label}:</span>
+                        <span className="text-sm font-mono text-stone-800">{value.toFixed(6)}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCoord(kind, value)}
+                          className="text-stone-400 hover:text-earth-600 transition-colors"
+                          title={`Copiar ${label.toLowerCase()}`}
+                          aria-label={`Copiar ${label.toLowerCase()}`}
+                        >
+                          {copiedCoord === kind ? (
+                            <Check className="w-3.5 h-3.5 text-green-600" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {selectedLat != null && selectedLng != null && (
+                  <div className="mt-2">
+                    {locationConfirmed ? (
+                      <span className="text-xs text-green-700 flex items-center space-x-1">
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Ubicación seleccionada</span>
+                      </span>
+                    ) : (
+                      <span className="text-xs text-amber-700">Sin ubicación seleccionada: usá «Usar mi ubicación», el mapa o una búsqueda válida</span>
+                    )}
+                  </div>
+                )}
+              </div>
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
                   Dirección *
                 </label>
-                <input
-                  type="text"
-                  className="input-field"
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  required
-                />
+                <div className="flex space-x-2">
+                  <input
+                    type="text"
+                    className="input-field flex-1"
+                    value={formData.address}
+                    onChange={handleAddressChange}
+                    placeholder="Ingresá la calle y altura del lugar"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSearchAddress}
+                    disabled={searchingAddress || !(formData.address || '').trim()}
+                    className="btn-secondary flex items-center space-x-1 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {searchingAddress ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Search className="w-4 h-4" />
+                    )}
+                    <span>Buscar</span>
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-stone-400">
+                  Si no tiene numeración, seleccioná el punto exacto en el mapa.
+                </p>
+                {addressWarning && (
+                  <p className="mt-1 text-sm text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded">
+                    Modificaste la dirección manualmente: las coordenadas pueden no corresponder.
+                    Usá «Buscar» o ajustá el pin en el mapa para verificar la ubicación.
+                  </p>
+                )}
+                {geoNotice && (
+                  <p className={`mt-1 text-sm px-3 py-2 rounded border ${
+                    geoNotice.type === 'error'
+                      ? 'text-red-700 bg-red-50 border-red-200'
+                      : geoNotice.type === 'warning'
+                        ? 'text-amber-700 bg-amber-50 border-amber-200'
+                        : geoNotice.type === 'success'
+                          ? 'text-green-700 bg-green-50 border-green-200'
+                          : 'text-blue-700 bg-blue-50 border-blue-200'
+                  }`}>
+                    {geoNotice.text}
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-stone-400">
+                  Búsqueda de direcciones: © OpenStreetMap contributors
+                </p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">
