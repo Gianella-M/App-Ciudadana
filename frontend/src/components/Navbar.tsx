@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Home, LayoutDashboard, Plus, Menu, X, Map, BookOpen } from 'lucide-react';
 import { UserDropdown } from './UserDropdown';
+import { getDashboardPath } from '../utils/roleDashboard';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -35,32 +36,24 @@ export const Navbar: React.FC = () => {
                   <NavLink to="/map" icon={<Map className="w-4 h-4" />}>
                     Mapa
                   </NavLink>
-                  <NavLink to={
-                    user?.role === 'CIUDADANO' ? '/my-fossils' :
-                    user?.role === 'EXPERTO' ? '/dashboard/expert' :
-                    user?.role === 'SUPER_ADMIN' ? '/dashboard/admin' :
-                    user?.role === 'OPERADOR' ? '/dashboard/operator' :
-                    '/dashboard'
-                  } icon={<LayoutDashboard className="w-4 h-4" />}>
-                    {user?.role === 'CIUDADANO' ? 'Mis Hallazgos' : 'Dashboard'}
+                  <NavLink to={getDashboardPath(user?.role)} icon={<LayoutDashboard className="w-4 h-4" />}>
+                    Mi Dashboard
                   </NavLink>
                   <NavLink to="/fossil-form" icon={<Plus className="w-4 h-4" />}>
                     Nuevo Hallazgo
                   </NavLink>
                   {user?.role === 'SUPER_ADMIN' && (
-                    <NavLink to="/dashboard/admin">
-                      Admin
-                    </NavLink>
-                  )}
-                  {(user?.role === 'EXPERTO' || user?.role === 'SUPER_ADMIN') && (
-                    <NavLink to="/dashboard/expert">
-                      Validación
-                    </NavLink>
-                  )}
-                  {(user?.role === 'OPERADOR' || user?.role === 'SUPER_ADMIN') && (
-                    <NavLink to="/dashboard/operator">
-                      Operaciones
-                    </NavLink>
+                    <>
+                      <NavLink to="/dashboard/admin">
+                        Admin
+                      </NavLink>
+                      <NavLink to="/dashboard/expert">
+                        Validación
+                      </NavLink>
+                      <NavLink to="/dashboard/operator">
+                        Operaciones
+                      </NavLink>
+                    </>
                   )}
                 </>
               )}
@@ -111,32 +104,24 @@ export const Navbar: React.FC = () => {
                   <MobileNavLink to="/map" onClick={() => setMobileMenuOpen(false)}>
                     Mapa
                   </MobileNavLink>
-                  <MobileNavLink to={
-                    user?.role === 'CIUDADANO' ? '/my-fossils' :
-                    user?.role === 'EXPERTO' ? '/dashboard/expert' :
-                    user?.role === 'SUPER_ADMIN' ? '/dashboard/admin' :
-                    user?.role === 'OPERADOR' ? '/dashboard/operator' :
-                    '/dashboard'
-                  } onClick={() => setMobileMenuOpen(false)}>
-                    {user?.role === 'CIUDADANO' ? 'Mis Hallazgos' : 'Dashboard'}
+                  <MobileNavLink to={getDashboardPath(user?.role)} onClick={() => setMobileMenuOpen(false)}>
+                    Mi Dashboard
                   </MobileNavLink>
                   <MobileNavLink to="/fossil-form" onClick={() => setMobileMenuOpen(false)}>
                     Nuevo Hallazgo
                   </MobileNavLink>
                   {user?.role === 'SUPER_ADMIN' && (
-                    <MobileNavLink to="/dashboard/admin" onClick={() => setMobileMenuOpen(false)}>
-                      Admin
-                    </MobileNavLink>
-                  )}
-                  {(user?.role === 'EXPERTO' || user?.role === 'SUPER_ADMIN') && (
-                    <MobileNavLink to="/dashboard/expert" onClick={() => setMobileMenuOpen(false)}>
-                      Validación
-                    </MobileNavLink>
-                  )}
-                  {(user?.role === 'OPERADOR' || user?.role === 'SUPER_ADMIN') && (
-                    <MobileNavLink to="/dashboard/operator" onClick={() => setMobileMenuOpen(false)}>
-                      Operaciones
-                    </MobileNavLink>
+                    <>
+                      <MobileNavLink to="/dashboard/admin" onClick={() => setMobileMenuOpen(false)}>
+                        Admin
+                      </MobileNavLink>
+                      <MobileNavLink to="/dashboard/expert" onClick={() => setMobileMenuOpen(false)}>
+                        Validación
+                      </MobileNavLink>
+                      <MobileNavLink to="/dashboard/operator" onClick={() => setMobileMenuOpen(false)}>
+                        Operaciones
+                      </MobileNavLink>
+                    </>
                   )}
                 </>
               ) : (

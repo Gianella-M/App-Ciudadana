@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import { MainLayout } from './layouts/MainLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { HomeRedirect } from './components/HomeRedirect';
+import { RoleDashboardRedirect } from './components/RoleDashboardRedirect';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { FossilForm } from './pages/FossilForm';
@@ -36,7 +37,7 @@ function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute>
-                  <MainLayout><CitizenDashboard /></MainLayout>
+                  <MainLayout><RoleDashboardRedirect /></MainLayout>
                 </ProtectedRoute>
               }
             />
@@ -80,7 +81,7 @@ function App() {
             <Route
               path="/dashboard/citizen"
               element={
-                <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'EXPERTO', 'OPERADOR', 'CIUDADANO']}>
+                <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'CIUDADANO']}>
                   <MainLayout><CitizenDashboard /></MainLayout>
                 </ProtectedRoute>
               }

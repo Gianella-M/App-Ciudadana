@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { LoginCredentials } from '../types';
+import { getDashboardPath } from '../utils/roleDashboard';
 import { Mail, Lock, AlertCircle, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
 
 export const Login: React.FC = () => {
@@ -12,7 +13,7 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, user } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -24,19 +25,9 @@ export const Login: React.FC = () => {
     setLoading(true);
 
     try {
-      await login(formData);
-      
-      let redirectPath = '/dashboard';
-      if (user?.role === 'SUPER_ADMIN') {
-        redirectPath = '/dashboard/admin';
-      } else if (user?.role === 'EXPERTO') {
-        redirectPath = '/dashboard/expert';
-      } else if (user?.role === 'OPERADOR') {
-        redirectPath = '/dashboard/operator';
-      } else {
-        redirectPath = '/dashboard/citizen';
-      }
-      
+      const loggedInUser = await login(formData);
+      const redirectPath = getDashboardPath(loggedInUser.role);
+
       navigate(from === '/' ? redirectPath : from, { replace: true });
     } catch (err: any) {
       setError(err.response?.data?.message || 'Error al iniciar sesión');
