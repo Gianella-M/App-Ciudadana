@@ -1,5 +1,5 @@
 import prisma from '../config/database';
-import { ApprovalStatus } from '@prisma/client';
+import { ApprovalStatus, UserRole } from '@prisma/client';
 
 export const createFossil = async (userId: string, data: any, imagePaths: string[]) => {
   // Extract catalog IDs from the request data
@@ -42,10 +42,21 @@ export const createFossil = async (userId: string, data: any, imagePaths: string
   });
 };
 
-export const getFossils = async (page: number = 1, pageSize: number = 10) => {
+export const getFossils = async (
+  page: number = 1,
+  pageSize: number = 10,
+  options?: { includeRejected?: boolean },
+) => {
   const skip = (page - 1) * pageSize;
+  // Rejected fossils are hidden from public listings. Staff roles
+  // (EXPERTO / SUPER_ADMIN / OPERADOR) still see them via the
+  // `includeRejected` flag resolved by the controller from the JWT.
+  const where = options?.includeRejected
+    ? {}
+    : { status: { not: ApprovalStatus.RECHAZADO } };
   const [data, total] = await Promise.all([
     prisma.fossilRecord.findMany({
+      where,
       skip,
       take: pageSize,
       orderBy: { createdAt: 'desc' },
@@ -65,7 +76,7 @@ export const getFossils = async (page: number = 1, pageSize: number = 10) => {
           buildingRelationModel: true,
         },
     }),
-    prisma.fossilRecord.count(),
+    prisma.fossilRecord.count({ where }),
   ]);
 
   return {
@@ -139,29 +150,144 @@ export const getMyFossils = async (userId: string) => {
   });
 };
 
-export const updateFossil = async (id: string, data: any) => {
+// =====================================================================
+// Citizen-facing update/delete — whitelist + ownership + status rules
+// =====================================================================
+
+/**
+ * Roles allowed to edit/delete fossils they do not own.
+ * EXPERTO edits PENDIENTE fossils through the dedicated
+ * `/experts/fossils/:id` endpoint; this list covers the generic
+ * `PUT /fossils/:id` path for staff oversight.
+ */
+export const FOSSIL_STAFF_ROLES: UserRole[] = [
+  UserRole.EXPERTO,
+  UserRole.SUPER_ADMIN,
+  UserRole.OPERADOR,
+];
+
+/**
+ * Fields a citizen (or staff member via this endpoint) may modify on
+ * their own fossil record. Anything NOT listed here — `status`,
+ * `userId`, `consent`, `assignedExpertId`, `publishedAt`, `featured`,
+ * `scientificName`, `publicNotes`, relations, etc. — is stripped before
+ * reaching Prisma, so a crafted request body cannot rewrite protected
+ * fields.
+ */
+export const CITIZEN_EDITABLE_FOSSIL_FIELDS = [
+  'title',
+  'description',
+  'address',
+  'city',
+  'province',
+  'latitude',
+  'longitude',
+  'internetConsultation',
+  'consultedSite',
+  'comments',
+  'contact',
+  'fossilTypeId',
+  'materialTypeId',
+  'placeTypeId',
+  'buildingRelationId',
+  'era',
+] as const;
+
+export type CitizenEditableFossilData = Partial<{
+  [K in (typeof CITIZEN_EDITABLE_FOSSIL_FIELDS)[number]]: unknown;
+}>;
+
+/**
+ * Whitelist the citizen-editable fields from a request body.
+ * Same defensive pattern as `extractEditableFields` (expert endpoint).
+ */
+export function extractCitizenEditableFields(
+  body: unknown,
+): CitizenEditableFossilData {
+  if (!body || typeof body !== 'object') return {};
+  const result: Record<string, unknown> = {};
+  for (const field of CITIZEN_EDITABLE_FOSSIL_FIELDS) {
+    if (field in (body as Record<string, unknown>)) {
+      result[field] = (body as Record<string, unknown>)[field];
+    }
+  }
+  return result as CitizenEditableFossilData;
+}
+
+export interface FossilActor {
+  userId: string;
+  role?: UserRole;
+}
+
+function assertCanModifyFossil(
+  fossil: { userId: string; status: ApprovalStatus },
+  actor: FossilActor,
+): void {
+  const isStaff = !!actor.role && FOSSIL_STAFF_ROLES.includes(actor.role);
+  if (fossil.userId !== actor.userId && !isStaff) {
+    throw new Error('No tenés permisos para modificar este registro');
+  }
+  if (fossil.status === ApprovalStatus.APROBADO) {
+    throw new Error('No se pueden modificar fósiles aprobados');
+  }
+}
+
+const FOSSIL_INCLUDE = {
+  user: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+    },
+  },
+  images: true,
+  fossilTypeModel: true,
+  materialTypeModel: true,
+  placeTypeModel: true,
+  buildingRelationModel: true,
+} as const;
+
+/**
+ * Update a fossil through the generic citizen endpoint.
+ *
+ * Security contract (previously `req.body` went straight to Prisma):
+ *   - Only whitelisted fields reach the update payload.
+ *   - The caller must be the owner OR hold a staff role.
+ *   - APROBADO fossils cannot be modified here (they are published).
+ */
+export const updateFossil = async (
+  id: string,
+  data: CitizenEditableFossilData,
+  actor: FossilActor,
+) => {
+  const fossil = await prisma.fossilRecord.findUnique({
+    where: { id },
+    select: { userId: true, status: true },
+  });
+  if (!fossil) {
+    throw new Error('Fósil no encontrado');
+  }
+  assertCanModifyFossil(fossil, actor);
   return await prisma.fossilRecord.update({
     where: { id },
-    data,
-    include: {
-      user: {
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          email: true,
-        },
-      },
-      images: true,
-      fossilTypeModel: true,
-      materialTypeModel: true,
-      placeTypeModel: true,
-      buildingRelationModel: true,
-    },
+    data: data as any,
+    include: FOSSIL_INCLUDE,
   });
 };
 
-export const deleteFossil = async (id: string) => {
+/**
+ * Delete a fossil. Same ownership/staff rule as `updateFossil`.
+ */
+export const deleteFossil = async (id: string, actor: FossilActor) => {
+  const fossil = await prisma.fossilRecord.findUnique({
+    where: { id },
+    select: { userId: true, status: true },
+  });
+  if (!fossil) {
+    throw new Error('Fósil no encontrado');
+  }
+  assertCanModifyFossil(fossil, actor);
   await prisma.fossilRecord.delete({
     where: { id },
   });
@@ -258,9 +384,28 @@ export function assertRejectCommentProvided(
 }
 
 /**
+ * Throws when a fossil's status is not PENDIENTE.
+ *
+ * Validation decisions (approve/reject) are only allowed while the
+ * fossil is awaiting review. Once it is APROBADO or RECHAZADO, a new
+ * decision would create an inconsistent Validation trail, so the
+ * service rejects it with a descriptive error.
+ */
+export function assertFossilPending(
+  status: ApprovalStatus,
+): asserts status is typeof ApprovalStatus.PENDIENTE {
+  if (status !== ApprovalStatus.PENDIENTE) {
+    throw new Error('Solo se pueden validar fósiles en estado PENDIENTE');
+  }
+}
+
+/**
  * Approve a fossil atomically: update its status to APROBADO and
  * create a Validation record (audit trail) in a single Prisma
  * transaction. Both ops succeed or both roll back.
+ *
+ * The fossil must currently be PENDIENTE — approving an already
+ * decided fossil throws before the transaction starts.
  *
  * @param id        fossil id
  * @param expertId  expert's user id (from auth context, NOT from body)
@@ -271,12 +416,20 @@ export const approveFossil = async (
   expertId: string,
   comment?: string,
 ) => {
+  const fossil = await prisma.fossilRecord.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!fossil) {
+    throw new Error('Fósil no encontrado');
+  }
+  assertFossilPending(fossil.status);
   const ops = buildApproveTransactionOps(id, expertId, comment);
-  const [fossil] = await prisma.$transaction([
+  const [updated] = await prisma.$transaction([
     prisma.fossilRecord.update(ops.update),
     prisma.validation.create(ops.create),
   ]);
-  return fossil;
+  return updated;
 };
 
 /**
@@ -293,12 +446,20 @@ export const rejectFossil = async (
   expertId: string,
   comment: string,
 ) => {
+  const fossil = await prisma.fossilRecord.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!fossil) {
+    throw new Error('Fósil no encontrado');
+  }
+  assertFossilPending(fossil.status);
   const ops = buildRejectTransactionOps(id, expertId, comment);
-  const [fossil] = await prisma.$transaction([
+  const [updated] = await prisma.$transaction([
     prisma.fossilRecord.update(ops.update),
     prisma.validation.create(ops.create),
   ]);
-  return fossil;
+  return updated;
 };
 
 export const getPendingFossils = async () => {

@@ -1,6 +1,7 @@
 import { Response, Request } from 'express';
 import * as fossilService from '../services/fossil.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
+import { ApprovalStatus, UserRole } from '@prisma/client';
 
 export const createFossil = async (req: AuthRequest, res: Response) => {
   try {
@@ -30,20 +31,38 @@ export const createFossil = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export const getFossils = async (req: Request, res: Response) => {
+const STAFF_ROLES: UserRole[] = [
+  UserRole.EXPERTO,
+  UserRole.SUPER_ADMIN,
+  UserRole.OPERADOR,
+];
+
+export const getFossils = async (req: AuthRequest, res: Response) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
     const pageSize = parseInt(req.query.pageSize as string) || 10;
-    const result = await fossilService.getFossils(page, pageSize);
+    // Rejected fossils are hidden from anonymous/citizen listings.
+    // Staff roles (resolved from the optional JWT) still see them.
+    const includeRejected = !!req.userRole && STAFF_ROLES.includes(req.userRole);
+    const result = await fossilService.getFossils(page, pageSize, { includeRejected });
     res.json({ success: true, data: result });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
 };
 
-export const getFossilById = async (req: Request, res: Response) => {
+export const getFossilById = async (req: AuthRequest, res: Response) => {
   try {
     const fossil = await fossilService.getFossilById(req.params.id);
+    // Rejected fossils are only visible to their owner and to staff.
+    // Everyone else gets a 404 so the record's existence is not revealed.
+    if (fossil.status === ApprovalStatus.RECHAZADO) {
+      const isStaff = !!req.userRole && STAFF_ROLES.includes(req.userRole);
+      const isOwner = !!req.userId && fossil.userId === req.userId;
+      if (!isStaff && !isOwner) {
+        return res.status(404).json({ success: false, message: 'Fósil no encontrado' });
+      }
+    }
     res.json({ success: true, data: fossil });
   } catch (error: any) {
     res.status(404).json({ success: false, message: error.message });
@@ -68,20 +87,38 @@ export const getMyFossils = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export const updateFossil = async (req: Request, res: Response) => {
+function isNotFoundError(error: any): boolean {
+  const msg = error?.message ?? '';
+  return msg.includes('no encontrado') || msg.includes('not found');
+}
+
+function isForbiddenError(error: any): boolean {
+  return (error?.message ?? '').includes('permisos');
+}
+
+export const updateFossil = async (req: AuthRequest, res: Response) => {
   try {
-    const fossil = await fossilService.updateFossil(req.params.id, req.body);
+    const data = fossilService.extractCitizenEditableFields(req.body);
+    const fossil = await fossilService.updateFossil(req.params.id, data, {
+      userId: req.userId as string,
+      role: req.userRole,
+    });
     res.json({ success: true, data: fossil });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    const status = isNotFoundError(error) ? 404 : isForbiddenError(error) ? 403 : 400;
+    res.status(status).json({ success: false, message: error.message });
   }
 };
 
-export const deleteFossil = async (req: Request, res: Response) => {
+export const deleteFossil = async (req: AuthRequest, res: Response) => {
   try {
-    await fossilService.deleteFossil(req.params.id);
+    await fossilService.deleteFossil(req.params.id, {
+      userId: req.userId as string,
+      role: req.userRole,
+    });
     res.json({ success: true, message: 'Fósil eliminado correctamente' });
   } catch (error: any) {
-    res.status(400).json({ success: false, message: error.message });
+    const status = isNotFoundError(error) ? 404 : isForbiddenError(error) ? 403 : 400;
+    res.status(status).json({ success: false, message: error.message });
   }
 };

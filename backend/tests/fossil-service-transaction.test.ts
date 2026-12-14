@@ -12,16 +12,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // vi.mock factories are hoisted to the top of the file, so the
 // mock handles themselves must also be hoisted via vi.hoisted.
-const { txMock, updateMock, createMock } = vi.hoisted(() => ({
+const { txMock, updateMock, createMock, findUniqueMock } = vi.hoisted(() => ({
   txMock: vi.fn(async (ops: unknown[]) => ops), // returns the array as-is
   updateMock: vi.fn((args: unknown) => ({ kind: 'update', args })),
   createMock: vi.fn((args: unknown) => ({ kind: 'create', args })),
+  findUniqueMock: vi.fn(),
 }));
 
 vi.mock('../src/config/database', () => ({
   default: {
     $transaction: txMock,
-    fossilRecord: { update: updateMock },
+    fossilRecord: { update: updateMock, findUnique: findUniqueMock },
     validation: { create: createMock },
   },
 }));
@@ -36,6 +37,8 @@ describe('approveFossil — wires builder to prisma.$transaction', () => {
     txMock.mockClear();
     updateMock.mockClear();
     createMock.mockClear();
+    findUniqueMock.mockClear();
+    findUniqueMock.mockResolvedValue({ status: 'PENDIENTE' });
     txMock.mockImplementation(async (ops: unknown[]) => ops);
   });
 
@@ -80,6 +83,8 @@ describe('rejectFossil — wires builder to prisma.$transaction', () => {
     txMock.mockClear();
     updateMock.mockClear();
     createMock.mockClear();
+    findUniqueMock.mockClear();
+    findUniqueMock.mockResolvedValue({ status: 'PENDIENTE' });
     txMock.mockImplementation(async (ops: unknown[]) => ops);
   });
 
@@ -110,5 +115,51 @@ describe('rejectFossil — wires builder to prisma.$transaction', () => {
         comment: 'wrong location',
       },
     });
+  });
+});
+
+describe('approve/reject — PENDIENTE state guard', () => {
+  beforeEach(() => {
+    txMock.mockClear();
+    updateMock.mockClear();
+    createMock.mockClear();
+    findUniqueMock.mockClear();
+    txMock.mockImplementation(async (ops: unknown[]) => ops);
+  });
+
+  it('approveFossil throws when the fossil does not exist and never opens a transaction', async () => {
+    findUniqueMock.mockResolvedValue(null);
+    await expect(approveFossil('missing', 'exp-1')).rejects.toThrow(/no encontrado/i);
+    expect(txMock).not.toHaveBeenCalled();
+  });
+
+  it('approveFossil throws when the fossil is already APROBADO', async () => {
+    findUniqueMock.mockResolvedValue({ status: 'APROBADO' });
+    await expect(approveFossil('fos-1', 'exp-1')).rejects.toThrow(/PENDIENTE/i);
+    expect(txMock).not.toHaveBeenCalled();
+  });
+
+  it('approveFossil throws when the fossil is already RECHAZADO', async () => {
+    findUniqueMock.mockResolvedValue({ status: 'RECHAZADO' });
+    await expect(approveFossil('fos-1', 'exp-1')).rejects.toThrow(/PENDIENTE/i);
+    expect(txMock).not.toHaveBeenCalled();
+  });
+
+  it('rejectFossil throws when the fossil does not exist and never opens a transaction', async () => {
+    findUniqueMock.mockResolvedValue(null);
+    await expect(rejectFossil('missing', 'exp-1', 'reason')).rejects.toThrow(/no encontrado/i);
+    expect(txMock).not.toHaveBeenCalled();
+  });
+
+  it('rejectFossil throws when the fossil is already RECHAZADO (no double rejection)', async () => {
+    findUniqueMock.mockResolvedValue({ status: 'RECHAZADO' });
+    await expect(rejectFossil('fos-1', 'exp-1', 'again')).rejects.toThrow(/PENDIENTE/i);
+    expect(txMock).not.toHaveBeenCalled();
+  });
+
+  it('rejectFossil throws when the fossil is already APROBADO', async () => {
+    findUniqueMock.mockResolvedValue({ status: 'APROBADO' });
+    await expect(rejectFossil('fos-1', 'exp-1', 'reason')).rejects.toThrow(/PENDIENTE/i);
+    expect(txMock).not.toHaveBeenCalled();
   });
 });

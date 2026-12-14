@@ -1,15 +1,15 @@
 import { Router } from 'express';
 import * as fossilController from '../controllers/fossil.controller';
-import { authMiddleware } from '../middlewares/auth.middleware';
+import { authMiddleware, optionalAuthMiddleware } from '../middlewares/auth.middleware';
 import { uploadMultiple } from '../middlewares/upload.middleware';
 
 const router = Router();
 
 router.post('/', authMiddleware, uploadMultiple, fossilController.createFossil);
-router.get('/', fossilController.getFossils);
+router.get('/', optionalAuthMiddleware, fossilController.getFossils);
 router.get('/approved', fossilController.getApprovedFossils);
 router.get('/my', authMiddleware, fossilController.getMyFossils);
-router.get('/:id', fossilController.getFossilById);
+router.get('/:id', optionalAuthMiddleware, fossilController.getFossilById);
 router.put('/:id', authMiddleware, fossilController.updateFossil);
 router.delete('/:id', authMiddleware, fossilController.deleteFossil);
 
