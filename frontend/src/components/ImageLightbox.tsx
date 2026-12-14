@@ -35,6 +35,10 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
     if (!isOpen) return;
     
     const handleKeyDown = (e: KeyboardEvent) => {
+      // The lightbox is itself a modal: consume the key so parent
+      // dialogs (e.g. FossilDetailModal listening on window) don't
+      // also close when the user presses Escape.
+      e.stopPropagation();
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowLeft') goPrev();
       else if (e.key === 'ArrowRight') goNext();

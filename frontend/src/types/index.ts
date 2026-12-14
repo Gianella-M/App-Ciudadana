@@ -86,6 +86,13 @@ export interface Validation {
   comment?: string | null;
   validatedAt: string;
   updatedAt: string;
+  /** Expert who performed the validation (included by admin endpoints). */
+  expert?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+  };
 }
 
 export interface FossilRecord {
@@ -99,6 +106,10 @@ export interface FossilRecord {
   latitude: number;
   longitude: number;
   address: string;
+  city?: string;
+  province?: string;
+  contact?: string;
+  consultedSite?: string;
   // Deprecated: Use buildingRelationModel.name instead
   buildingRelation?: BuildingRelation;
   // Deprecated: Use fossilTypeModel.name instead
@@ -112,6 +123,12 @@ export interface FossilRecord {
   consent: boolean;
   status: ApprovalStatus;
   validations?: Validation[];
+  /**
+   * The Validation record matching the CURRENT rejection, computed by
+   * the admin rejected-fossils endpoint. Null/undefined when the fossil
+   * has no rejection record.
+   */
+  rejection?: Validation | null;
   assignedExpertId?: string;
   assignedExpert?: User;
   publishedAt?: string;

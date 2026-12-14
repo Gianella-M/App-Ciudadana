@@ -1,9 +1,27 @@
 import api from './api';
-import { DashboardStats, User } from '../types';
+import { DashboardStats, FossilRecord, PaginatedResponse, User } from '../types';
+
+export interface RejectedFossilsQuery {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  /** ISO date string (YYYY-MM-DD or full ISO). */
+  dateFrom?: string;
+  /** ISO date string (YYYY-MM-DD or full ISO). */
+  dateTo?: string;
+}
 
 export const adminService = {
   async getStats(): Promise<DashboardStats> {
     const response = await api.get<{ success: boolean; data: DashboardStats }>('/admin/stats');
+    return response.data.data;
+  },
+
+  async getRejectedFossils(query: RejectedFossilsQuery = {}): Promise<PaginatedResponse<FossilRecord>> {
+    const response = await api.get<{ success: boolean; data: PaginatedResponse<FossilRecord> }>(
+      '/admin/fossils/rejected',
+      { params: query },
+    );
     return response.data.data;
   },
 
