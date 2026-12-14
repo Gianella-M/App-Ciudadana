@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Users, FileText, Shield, CheckCircle, Search, XCircle, UserPlus, Mail, Lock, Calendar, Phone, Eye, EyeOff, Settings } from 'lucide-react';
+import { Users, FileText, CheckCircle, Search, XCircle, UserPlus, Mail, Lock, Calendar, Phone, Eye, EyeOff, Settings, LayoutDashboard, ArrowRight, Clock } from 'lucide-react';
 import { StatsCard } from '../components/ui/StatsCard';
+import { StatusDistributionChart } from '../components/ui/StatusDistributionChart';
 import { Modal } from '../components/ui/Modal';
+import { FossilDetailModal } from '../components/FossilDetailModal';
 import { CatalogManagement } from '../components/CatalogManagement';
+import { RejectedFossilsPanel } from '../components/RejectedFossilsPanel';
 import { adminService } from '../services/adminService';
-import { User, UserRole } from '../types';
+import { FossilRecord, User, UserRole } from '../types';
 import { useAuth } from '../context/AuthContext';
 
 export const AdminDashboard: React.FC = () => {
@@ -16,6 +19,8 @@ export const AdminDashboard: React.FC = () => {
     approved: 0,
     rejected: 0,
   });
+  const [recentFossils, setRecentFossils] = useState<FossilRecord[]>([]);
+  const [detailFossil, setDetailFossil] = useState<FossilRecord | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -26,7 +31,7 @@ export const AdminDashboard: React.FC = () => {
   const messageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Tab navigation
-  const [activeTab, setActiveTab] = useState<'users' | 'catalogs'>('users');
+  const [activeTab, setActiveTab] = useState<'summary' | 'users' | 'catalogs' | 'rejected'>('summary');
   // Modal state for role change confirmation
   const [roleChangeModal, setRoleChangeModal] = useState<{
     isOpen: boolean;
@@ -111,8 +116,15 @@ export const AdminDashboard: React.FC = () => {
 
   useEffect(() => {
     loadDashboardData();
-    loadUsers();
   }, []);
+
+  // Users are loaded lazily the first time the Usuarios tab is opened.
+  useEffect(() => {
+    if (activeTab === 'users') {
+      loadUsers();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   const loadDashboardData = async () => {
     try {
@@ -124,6 +136,7 @@ export const AdminDashboard: React.FC = () => {
         approved: response.approvedFossils,
         rejected: response.rejectedFossils,
       });
+      setRecentFossils(response.recentFossils ?? []);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     }
@@ -271,36 +284,7 @@ export const AdminDashboard: React.FC = () => {
         </p>
       </div>
 
-      {/* Tab Navigation */}
-      <div className="flex space-x-4 border-b border-stone-200">
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`px-4 py-2 font-medium transition-colors ${
-            activeTab === 'users'
-              ? 'text-earth-600 border-b-2 border-earth-600'
-              : 'text-stone-600 hover:text-earth-600'
-          }`}
-        >
-          <Users className="w-4 h-4 inline mr-2" />
-          Usuarios
-        </button>
-        <button
-          onClick={() => setActiveTab('catalogs')}
-          className={`px-4 py-2 font-medium transition-colors ${
-            activeTab === 'catalogs'
-              ? 'text-earth-600 border-b-2 border-earth-600'
-              : 'text-stone-600 hover:text-earth-600'
-          }`}
-        >
-          <Settings className="w-4 h-4 inline mr-2" />
-          Catálogos
-        </button>
-      </div>
-
-      {/* Users Section */}
-      {activeTab === 'users' && (
-        <>
-          {/* Inline banners for feedback */}
+      {/* Inline banners for feedback — visible on every tab */}
       {successMessage && (
         <div
           role="status"
@@ -318,54 +302,218 @@ export const AdminDashboard: React.FC = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatsCard
-          title="Total Usuarios"
-          value={stats.totalUsers}
-          icon={Users}
-          color="earth"
-        />
-        <StatsCard
-          title="Total Hallazgos"
-          value={stats.totalFossils}
-          icon={FileText}
-          color="nature"
-        />
-        <StatsCard
-          title="Pendientes"
-          value={stats.pending}
-          icon={Shield}
-          color="amber"
-        />
-        <StatsCard
-          title="Aprobados"
-          value={stats.approved}
-          icon={CheckCircle}
-          color="nature"
-        />
-      </div>
-
-      <div className="card">
-        <h2 className="text-xl font-bold text-earth-700 mb-4 flex items-center gap-2">
-          <XCircle className="w-5 h-5 text-red-600" />
+      {/* Tab Navigation */}
+      <div className="flex space-x-4 border-b border-stone-200 overflow-x-auto">
+        <button
+          onClick={() => setActiveTab('summary')}
+          className={`px-4 py-2 font-medium transition-colors whitespace-nowrap ${
+            activeTab === 'summary'
+              ? 'text-earth-600 border-b-2 border-earth-600'
+              : 'text-stone-600 hover:text-earth-600'
+          }`}
+        >
+          <LayoutDashboard className="w-4 h-4 inline mr-2" />
+          Resumen
+        </button>
+        <button
+          onClick={() => setActiveTab('users')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'users'
+              ? 'text-earth-600 border-b-2 border-earth-600'
+              : 'text-stone-600 hover:text-earth-600'
+          }`}
+        >
+          <Users className="w-4 h-4 inline mr-2" />
+          Usuarios
+        </button>
+        <button
+          onClick={() => setActiveTab('rejected')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'rejected'
+              ? 'text-earth-600 border-b-2 border-earth-600'
+              : 'text-stone-600 hover:text-earth-600'
+          }`}
+        >
+          <XCircle className="w-4 h-4 inline mr-2" />
           Fósiles Rechazados
-        </h2>
-        <p className="text-stone-600 mb-4">
-          Total de fósiles rechazados: <span className="font-bold text-red-600">{stats.rejected}</span>
-        </p>
-        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800">
-          <p className="font-semibold mb-1">Nota:</p>
-          <p>Para mostrar el detalle de cada fósil rechazado (título, ciudadano, experto, fecha, motivo), se requiere ampliar el backend.</p>
-          <p className="mt-2">El endpoint <code className="bg-amber-100 px-1 rounded">/admin/stats</code> actualmente solo devuelve el contador total.</p>
-          <p className="mt-2">Se necesita un nuevo endpoint que retorne los fósiles rechazados con sus relaciones:</p>
-          <ul className="list-disc list-inside mt-1 space-y-1">
-            <li>FossilRecord (título, fecha)</li>
-            <li>User (ciudadano que registró)</li>
-            <li>Validation (experto que rechazó, motivo del rechazo, fecha de validación)</li>
-          </ul>
-        </div>
+        </button>
+        <button
+          onClick={() => setActiveTab('catalogs')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            activeTab === 'catalogs'
+              ? 'text-earth-600 border-b-2 border-earth-600'
+              : 'text-stone-600 hover:text-earth-600'
+          }`}
+        >
+          <Settings className="w-4 h-4 inline mr-2" />
+          Catálogos
+        </button>
       </div>
 
+      {/* Summary Section — platform overview */}
+      {activeTab === 'summary' && (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+            <StatsCard
+              title="Total Usuarios"
+              value={stats.totalUsers}
+              icon={Users}
+              color="earth"
+            />
+            <StatsCard
+              title="Total Hallazgos"
+              value={stats.totalFossils}
+              icon={FileText}
+              color="nature"
+            />
+            <StatsCard
+              title="Pendientes"
+              value={stats.pending}
+              icon={Clock}
+              color="amber"
+            />
+            <StatsCard
+              title="Aprobados"
+              value={stats.approved}
+              icon={CheckCircle}
+              color="nature"
+            />
+            <div
+              className="card-plain cursor-pointer hover:border-red-300 transition-colors"
+              onClick={() => setActiveTab('rejected')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') setActiveTab('rejected');
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-stone-600 mb-1">Rechazados</p>
+                  <p className="text-3xl font-bold text-red-600">{stats.rejected}</p>
+                </div>
+                <div className="p-4 rounded-xl bg-red-100 text-red-600">
+                  <XCircle className="w-8 h-8" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="card flex flex-col">
+              <h2 className="text-xl font-bold text-earth-700 mb-4">
+                Distribución de hallazgos
+              </h2>
+              <StatusDistributionChart
+                counts={{
+                  PENDIENTE: stats.pending,
+                  APROBADO: stats.approved,
+                  RECHAZADO: stats.rejected,
+                }}
+              />
+            </div>
+
+            <div className="card">
+              <h2 className="text-xl font-bold text-earth-700 mb-4">
+                Actividad reciente
+              </h2>
+              {recentFossils.length === 0 ? (
+                <p className="text-stone-500 text-sm">
+                  No hay actividad reciente para mostrar.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {recentFossils.map((fossil) => (
+                    <li
+                      key={fossil.id}
+                      className="flex items-center justify-between gap-3 border-b border-stone-100 last:border-0 pb-3 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-stone-800 truncate">
+                          {fossil.title || 'Sin título'}
+                        </p>
+                        <p className="text-xs text-stone-500">
+                          {fossil.user
+                            ? `${fossil.user.firstName} ${fossil.user.lastName}`
+                            : 'Anónimo'}
+                          {' · '}
+                          {new Date(fossil.createdAt).toLocaleDateString('es-AR')}
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <span
+                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            fossil.status === 'APROBADO'
+                              ? 'bg-green-100 text-green-700'
+                              : fossil.status === 'RECHAZADO'
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-amber-100 text-amber-700'
+                          }`}
+                        >
+                          {fossil.status === 'APROBADO'
+                            ? 'Aprobado'
+                            : fossil.status === 'RECHAZADO'
+                              ? 'Rechazado'
+                              : 'Pendiente'}
+                        </span>
+                        <button
+                          onClick={() => setDetailFossil(fossil)}
+                          className="text-earth-600 hover:text-earth-700"
+                          title="Ver detalle"
+                          aria-label="Ver detalle"
+                        >
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          {/* Quick access */}
+          <div>
+            <h2 className="text-xl font-bold text-earth-700 mb-4">Accesos rápidos</h2>
+            <div className="grid md:grid-cols-3 gap-6">
+              <button
+                onClick={() => setActiveTab('users')}
+                className="card text-left hover:border-earth-300 transition-colors"
+              >
+                <Users className="w-8 h-8 text-earth-600 mb-3" />
+                <h3 className="font-bold text-earth-700">Gestión de Usuarios</h3>
+                <p className="text-sm text-stone-600 mt-1">
+                  Roles, estados y creación de cuentas
+                </p>
+              </button>
+              <button
+                onClick={() => setActiveTab('rejected')}
+                className="card text-left hover:border-red-300 transition-colors"
+              >
+                <XCircle className="w-8 h-8 text-red-600 mb-3" />
+                <h3 className="font-bold text-earth-700">Fósiles Rechazados</h3>
+                <p className="text-sm text-stone-600 mt-1">
+                  Motivos y expertos de cada rechazo
+                </p>
+              </button>
+              <button
+                onClick={() => setActiveTab('catalogs')}
+                className="card text-left hover:border-nature-300 transition-colors"
+              >
+                <Settings className="w-8 h-8 text-nature-600 mb-3" />
+                <h3 className="font-bold text-earth-700">Catálogos</h3>
+                <p className="text-sm text-stone-600 mt-1">
+                  Tipos de fósil, materiales y lugares
+                </p>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Users Section */}
+      {activeTab === 'users' && (
+        <>
       <div className="card">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-bold text-earth-700">Gestión de Usuarios</h2>
@@ -726,6 +874,15 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Rejected Fossils Section — read-only listing */}
+      {activeTab === 'rejected' && <RejectedFossilsPanel />}
+
+      {/* Recent-activity detail modal — shared read-only component */}
+      <FossilDetailModal
+        fossil={detailFossil}
+        onClose={() => setDetailFossil(null)}
+      />
 
       {/* Catalog Management Section */}
       {activeTab === 'catalogs' && (
