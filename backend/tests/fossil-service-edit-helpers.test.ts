@@ -9,14 +9,14 @@ import {
  * WU3 acceptance tests — pure helpers for the expert edit flow.
  *
  * Design contract (spec.md → Requirement: Expert Can Edit Fossil Data):
- *   - Editable fields: title, description, fossilType, era, buildingRelation,
- *     latitude, longitude.
+ *   - Editable fields: title, description, fossilTypeId, materialTypeId,
+ *     placeTypeId, buildingRelationId, era, latitude, longitude.
  *   - The fossil MUST remain in PENDIENTE status after editing — so the
  *     service MUST reject edits on already-validated fossils.
  *
  * Two pure helpers, both testable without mocks:
  *   - assertFossilEditable(status) — throws if status is not PENDIENTE
- *   - extractEditableFields(body) — whitelists only the 7 editable fields
+ *   - extractEditableFields(body) — whitelists only the 9 editable fields
  *     from req.body so the expert cannot accidentally rewrite status,
  *     userId, or any other read-only field.
  */
@@ -48,25 +48,29 @@ describe('extractEditableFields', () => {
     const body = {
       title: 'Ammonite behind the church',
       description: 'Spiral shell, ~15cm',
-      fossilType: 'MOLUSCO',
+      fossilTypeId: 'fossil-type-1',
+      materialTypeId: 'material-type-1',
+      placeTypeId: 'place-type-1',
+      buildingRelationId: 'building-relation-1',
       era: 'MESOZOICO',
-      buildingRelation: 'VECINO',
       latitude: -27.4698,
       longitude: -58.8301,
     };
     expect(extractEditableFields(body)).toEqual(body);
   });
 
-  it('keeps only the 7 editable fields when the body contains non-editable fields too', () => {
-    // Triangulation: the spec lists EXACTLY 7 editable fields. A user could
+  it('keeps only the 9 editable fields when the body contains non-editable fields too', () => {
+    // Triangulation: the spec lists EXACTLY 9 editable fields. A user could
     // try to slip in `status`, `userId`, or `expertObservations` — those MUST
     // be stripped before they reach Prisma.
     const body = {
       title: 'New title',
       description: 'New description',
-      fossilType: 'VERTEBRADO',
+      fossilTypeId: 'fossil-type-2',
+      materialTypeId: 'material-type-2',
+      placeTypeId: 'place-type-2',
+      buildingRelationId: 'building-relation-2',
       era: 'CENOZOICO',
-      buildingRelation: 'PROPIETARIO',
       latitude: 1.23,
       longitude: 4.56,
       // Non-editable fields that MUST be stripped:
@@ -81,9 +85,11 @@ describe('extractEditableFields', () => {
     expect(extracted).toEqual({
       title: 'New title',
       description: 'New description',
-      fossilType: 'VERTEBRADO',
+      fossilTypeId: 'fossil-type-2',
+      materialTypeId: 'material-type-2',
+      placeTypeId: 'place-type-2',
+      buildingRelationId: 'building-relation-2',
       era: 'CENOZOICO',
-      buildingRelation: 'PROPIETARIO',
       latitude: 1.23,
       longitude: 4.56,
     });
@@ -127,14 +133,16 @@ describe('extractEditableFields', () => {
 });
 
 describe('EDITABLE_FOSSIL_FIELDS (contract constant)', () => {
-  it('exposes exactly the 7 fields the spec allows', () => {
+  it('exposes exactly the 9 fields the spec allows', () => {
     // Source of truth from spec.md → "Expert Can Edit Fossil Data Before Validation"
     expect(EDITABLE_FOSSIL_FIELDS).toEqual([
       'title',
       'description',
-      'fossilType',
+      'fossilTypeId',
+      'materialTypeId',
+      'placeTypeId',
+      'buildingRelationId',
       'era',
-      'buildingRelation',
       'latitude',
       'longitude',
     ]);

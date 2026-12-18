@@ -84,9 +84,11 @@ describe('expert.controller.editFossil', () => {
       body: {
         title: 'new',
         description: 'desc',
-        fossilType: 'VERTEBRADO',
+        fossilTypeId: 'fossil-type-1',
+        materialTypeId: 'material-type-1',
+        placeTypeId: 'place-type-1',
+        buildingRelationId: 'building-relation-1',
         era: 'CENOZOICO',
-        buildingRelation: 'PROPIETARIO',
         latitude: -27.5,
         longitude: -58.8,
       },
@@ -101,9 +103,11 @@ describe('expert.controller.editFossil', () => {
     expect(data).toEqual({
       title: 'new',
       description: 'desc',
-      fossilType: 'VERTEBRADO',
+      fossilTypeId: 'fossil-type-1',
+      materialTypeId: 'material-type-1',
+      placeTypeId: 'place-type-1',
+      buildingRelationId: 'building-relation-1',
       era: 'CENOZOICO',
-      buildingRelation: 'PROPIETARIO',
       latitude: -27.5,
       longitude: -58.8,
     });

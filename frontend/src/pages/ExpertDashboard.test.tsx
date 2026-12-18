@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { FossilRecord } from '../types';
 
@@ -69,9 +69,8 @@ import { ExpertDashboard } from './ExpertDashboard';
 const baseFossil: FossilRecord = {
   id: 'f-1',
   userId: 'u-1',
-  name: 'Ammonite specimen',
+  title: 'Ammonite specimen',
   contact: undefined,
-  ageRange: 'AGE_18_25',
   latitude: -27.5,
   longitude: -58.8,
   address: 'Calle 123, Ciudad',
@@ -81,10 +80,11 @@ const baseFossil: FossilRecord = {
   buildingRelationId: 'building-relation-1',
   era: 'MESOZOICO',
   internetConsultation: false,
-  imagePath: 'f-1.jpg',
+  images: [],
   comments: undefined,
   consent: true,
   status: 'PENDIENTE',
+  featured: false,
   validations: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -223,6 +223,13 @@ describe('ExpertDashboard: approve action', () => {
     const aprobarBtn = await screen.findByRole('button', { name: /aprobar/i });
     fireEvent.click(aprobarBtn);
 
+    // The card's Aprobar opens a confirmation modal; the modal's
+    // Aprobar button performs the action.
+    const approveButtons = await screen.findAllByRole('button', {
+      name: /aprobar/i,
+    });
+    fireEvent.click(approveButtons[approveButtons.length - 1]!);
+
     await waitFor(() => {
       expect(approveFossilMock).toHaveBeenCalledTimes(1);
       expect(approveFossilMock).toHaveBeenCalledWith('f-42');
@@ -253,6 +260,17 @@ describe('ExpertDashboard: approve action', () => {
       name: /aprobar/i,
     });
     fireEvent.click(aprobarButtons[0]!);
+
+    // Confirmation modal for the first card. With two cards on screen,
+    // DOM order no longer guarantees the modal's Aprobar is last, so
+    // scope the query to the modal itself.
+    const modalText = await screen.findByText(
+      /¿Está seguro que desea aprobar este hallazgo\?/i,
+    );
+    const modalEl = modalText.closest('.fixed') as HTMLElement;
+    fireEvent.click(
+      within(modalEl).getByRole('button', { name: /^aprobar$/i }),
+    );
 
     await waitFor(() => {
       expect(approveFossilMock).toHaveBeenCalledWith('f-1');
@@ -315,6 +333,12 @@ describe('ExpertDashboard: inline reject flow', () => {
     });
     fireEvent.click(screen.getByTestId('reject-confirm'));
 
+    // "Confirmar rechazo" opens a confirmation modal; its "Rechazar"
+    // button performs the action. It is the first exact-match button
+    // in DOM order (the modal lives inside the first card).
+    const rejectButtons = screen.getAllByRole('button', { name: /^rechazar$/i });
+    fireEvent.click(rejectButtons[0]!);
+
     await waitFor(() => {
       // The dashboard MUST call rejectFossil with the card's id AND the
       // mandatory comment that the expert typed in the inline form.
@@ -360,6 +384,11 @@ describe('ExpertDashboard: inline reject flow', () => {
     fireEvent.change(textarea, { target: { value: 'no válido' } });
     fireEvent.click(screen.getByTestId('reject-confirm'));
 
+    // Confirmation modal — click its Rechazar to execute.
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /^rechazar$/i })[0]!,
+    );
+
     // The card MUST be gone from the DOM before the API resolves.
     await waitFor(() => {
       // Only one card's address remains (the one we did NOT reject).
@@ -395,6 +424,11 @@ describe('ExpertDashboard: inline reject flow', () => {
       target: { value: 'comentario' },
     });
     fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    // Confirmation modal — click its Rechazar to execute.
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /^rechazar$/i })[0]!,
+    );
 
     // Optimistic removal happened.
     await waitFor(() => {
@@ -437,6 +471,11 @@ describe('ExpertDashboard: inline reject flow', () => {
       target: { value: 'comentario' },
     });
     fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    // Confirmation modal — click its Rechazar to execute.
+    fireEvent.click(
+      screen.getAllByRole('button', { name: /^rechazar$/i })[0]!,
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId('success-banner')).toBeInTheDocument();

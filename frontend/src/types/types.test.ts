@@ -31,9 +31,8 @@ const baseFossil: Omit<
 > = {
   id: 'f-1',
   userId: 'u-1',
-  name: 'Ammonite',
+  title: 'Ammonite',
   contact: 'ana@example.com',
-  ageRange: 'AGE_18_25' as FossilRecord['ageRange'],
   latitude: -27.5,
   longitude: -58.8,
   address: 'Calle 123',
@@ -42,9 +41,10 @@ const baseFossil: Omit<
   placeTypeId: 'place-type-1',
   buildingRelationId: 'building-relation-1',
   internetConsultation: false,
-  imagePath: '/uploads/f-1.jpg',
+  images: [],
   consent: true,
   status: 'PENDIENTE' as ApprovalStatus,
+  featured: false,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -77,6 +77,7 @@ describe('FossilRecord: era + validations, no expertObservations', () => {
         status: 'APROBADO' as ApprovalStatus,
         comment: 'LGTM',
         validatedAt: '2026-01-02T00:00:00.000Z',
+        updatedAt: '2026-01-02T00:00:00.000Z',
       },
     ];
     expect(record.era).toBe('CENOZOICO');
@@ -101,6 +102,7 @@ describe('Validation interface', () => {
       status: 'APROBADO' as ApprovalStatus,
       comment: 'Specimen confirmed',
       validatedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
     };
     expect(v.fossilId).toBe('f-1');
     expect(v.expertId).toBe('exp-1');
@@ -116,6 +118,7 @@ describe('Validation interface', () => {
       expertId: 'exp-1',
       status: 'APROBADO' as ApprovalStatus,
       validatedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
     };
     expect(v.comment).toBeUndefined();
   });
@@ -128,6 +131,7 @@ describe('Validation interface', () => {
       status: 'RECHAZADO' as ApprovalStatus,
       comment: null,
       validatedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
     };
     expect(v.comment).toBeNull();
   });
@@ -146,7 +150,9 @@ describe('Existing exports remain intact', () => {
     const u: User = {
       id: 'u-1',
       email: 'a@b.com',
-      name: 'Ana',
+      firstName: 'Ana',
+      lastName: 'García',
+      isActive: true,
       role: 'EXPERTO' as User['role'],
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',

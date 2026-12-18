@@ -37,9 +37,8 @@ import type { FossilRecord } from '../types';
 const baseFossil: FossilRecord = {
   id: 'f-1',
   userId: 'u-1',
-  name: 'Ammonite specimen',
+  title: 'Ammonite specimen',
   contact: undefined,
-  ageRange: 'AGE_18_25',
   latitude: -27.5,
   longitude: -58.8,
   address: 'Calle 123, Ciudad',
@@ -48,11 +47,14 @@ const baseFossil: FossilRecord = {
   placeTypeId: 'place-type-1',
   buildingRelationId: 'building-relation-1',
   era: 'MESOZOICO',
+  materialType: 'CALIZA',
+  buildingRelation: 'PROPIETARIO',
   internetConsultation: false,
-  imagePath: 'f-1.jpg',
+  images: [],
   comments: 'A well-preserved specimen from the Jurrasic.',
   consent: true,
   status: 'PENDIENTE',
+  featured: false,
   validations: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -143,6 +145,11 @@ describe('FossilCard: expert mode — action buttons', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /aprobar/i }));
+
+    // Approve now goes through a confirmation modal — the card button
+    // only opens it; the modal's "Aprobar" performs the action.
+    const approveButtons = screen.getAllByRole('button', { name: /aprobar/i });
+    fireEvent.click(approveButtons[approveButtons.length - 1]!);
 
     expect(onApprove).toHaveBeenCalledTimes(1);
     expect(onApprove).toHaveBeenCalledWith('f-1');
@@ -386,6 +393,10 @@ describe('FossilCard: expert mode — inline reject form', () => {
     });
 
     fireEvent.click(screen.getByTestId('reject-confirm'));
+
+    // "Confirmar rechazo" opens a second confirmation modal; the
+    // modal's "Rechazar" button performs the action.
+    fireEvent.click(screen.getByRole('button', { name: /^rechazar$/i }));
 
     expect(onRejectInline).toHaveBeenCalledTimes(1);
     expect(onRejectInline).toHaveBeenCalledWith('f-1', 'No es un fósil real.');

@@ -52,7 +52,7 @@ describe('expertService.getPendingFossils', () => {
   beforeEach(() => apiGetMock.mockReset());
 
   it('GETs /experts/pending and returns the response data array', async () => {
-    apiGetMock.mockResolvedValue({ data: [pendingFossil] });
+    apiGetMock.mockResolvedValue({ data: { success: true, data: [pendingFossil] } });
 
     const result = await expertService.getPendingFossils();
 
@@ -62,7 +62,7 @@ describe('expertService.getPendingFossils', () => {
   });
 
   it('returns an empty array when no pending fossils exist', async () => {
-    apiGetMock.mockResolvedValue({ data: [] });
+    apiGetMock.mockResolvedValue({ data: { success: true, data: [] } });
 
     const result = await expertService.getPendingFossils();
 
@@ -104,7 +104,7 @@ describe('expertService.approveFossil', () => {
 
   it('PUTs /experts/fossils/:id/approve with body { comment } (NOT { observations })', async () => {
     const approved = { id: 'f-1', status: 'APROBADO' };
-    apiPutMock.mockResolvedValue({ data: approved });
+    apiPutMock.mockResolvedValue({ data: { success: true, data: approved } });
 
     const result = await expertService.approveFossil('f-1', 'Valid specimen');
 
@@ -121,7 +121,7 @@ describe('expertService.approveFossil', () => {
 
   it('still sends body { comment: undefined } when no comment is provided (omitted from JSON payload)', async () => {
     const approved = { id: 'f-1', status: 'APROBADO' };
-    apiPutMock.mockResolvedValue({ data: approved });
+    apiPutMock.mockResolvedValue({ data: { success: true, data: approved } });
 
     const result = await expertService.approveFossil('f-1');
 
@@ -139,7 +139,7 @@ describe('expertService.rejectFossil', () => {
 
   it('PUTs /experts/fossils/:id/reject with body { comment } (NOT { observations })', async () => {
     const rejected = { id: 'f-1', status: 'RECHAZADO' };
-    apiPutMock.mockResolvedValue({ data: rejected });
+    apiPutMock.mockResolvedValue({ data: { success: true, data: rejected } });
 
     const result = await expertService.rejectFossil('f-1', 'Insufficient evidence');
 
@@ -158,11 +158,11 @@ describe('expertService.editFossil', () => {
   beforeEach(() => apiPutMock.mockReset());
 
   it('PUTs /experts/fossils/:id with the editable data payload', async () => {
-    const updated = { id: 'f-1', fossilType: 'VERTEBRADO' };
-    apiPutMock.mockResolvedValue({ data: updated });
+    const updated = { id: 'f-1', fossilTypeId: 'fossil-type-2' };
+    apiPutMock.mockResolvedValue({ data: { success: true, data: updated } });
 
     const data = {
-      fossilType: 'VERTEBRADO' as const,
+      fossilTypeId: 'fossil-type-2',
       latitude: -27.5,
       longitude: -58.8,
     };
@@ -190,8 +190,7 @@ describe('expertService.getFossilById', () => {
     const fullFossil = {
       id: 'f-1',
       userId: 'u-1',
-      name: 'Ammonite specimen',
-      ageRange: 'AGE_18_25',
+      title: 'Ammonite specimen',
       latitude: -27.5,
       longitude: -58.8,
       address: 'Calle 123, Ciudad',
@@ -201,7 +200,8 @@ describe('expertService.getFossilById', () => {
       buildingRelationId: 'building-relation-1',
       era: 'MESOZOICO',
       internetConsultation: false,
-      imagePath: 'f-1.jpg',
+      images: [],
+      featured: false,
       consent: true,
       status: 'PENDIENTE',
       createdAt: '2026-01-01T00:00:00.000Z',
