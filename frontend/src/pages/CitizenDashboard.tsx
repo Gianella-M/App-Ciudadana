@@ -75,7 +75,7 @@ export const CitizenDashboard: React.FC = () => {
                 Ciencia Ciudadana
               </p>
               <h1 className="text-3xl md:text-5xl font-bold text-white leading-tight">
-                Bienvenido, <span className="text-nature-300">{capitalizeName(user?.name)}</span>
+                Bienvenido, <span className="text-nature-300">{capitalizeName([user?.firstName, user?.lastName].filter(Boolean).join(' '))}</span>
               </h1>
               <p className="text-earth-100/80 text-base md:text-lg leading-relaxed">
                 Tu contribución ayuda a preservar el patrimonio geológico de la ciudad. 

@@ -45,7 +45,7 @@ export const OperatorDashboard: React.FC = () => {
     const matchesSearch = 
       (fossil.title?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
       (fossil.address?.toLowerCase().includes(searchTerm.toLowerCase()) || false) ||
-      (fossil.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || false);
+      (`${fossil.user?.firstName ?? ''} ${fossil.user?.lastName ?? ''}`.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesStatus = statusFilter === 'ALL' || fossil.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
