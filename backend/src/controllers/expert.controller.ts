@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import * as fossilService from '../services/fossil.service';
+import * as observationService from '../services/observation.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 
 /**
@@ -127,5 +128,83 @@ export const editFossil = async (req: AuthRequest, res: Response) => {
   } catch (error: any) {
     const status = isNotFoundError(error) ? 404 : 400;
     res.status(status).json({ success: false, message: error.message });
+  }
+};
+
+// =====================================================================
+// Expert observations — scientific notes independent of validation.
+// =====================================================================
+
+function isObservationForbiddenError(error: any): boolean {
+  return error?.name === 'ObservationForbiddenError';
+}
+
+function observationErrorStatus(error: any): number {
+  if (isNotFoundError(error)) return 404;
+  if (isObservationForbiddenError(error)) return 403;
+  return 400;
+}
+
+/**
+ * POST /api/experts/fossils/:id/observations
+ *
+ * Creates an observation authored by the authenticated user
+ * (`req.userId` — never taken from the body). `isPublic` defaults to
+ * true when omitted. Allowed on fossils in any status.
+ */
+export const createObservation = async (req: AuthRequest, res: Response) => {
+  try {
+    const observation = await observationService.createObservation(
+      req.params.id,
+      req.userId as string,
+      req.body ?? {},
+    );
+    res.status(201).json({ success: true, data: observation });
+  } catch (error: any) {
+    res
+      .status(observationErrorStatus(error))
+      .json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * PUT /api/experts/observations/:id
+ *
+ * Edits `content` and/or `isPublic`. Only the author or a SUPER_ADMIN
+ * may modify the observation; `fossilId`/`expertId`/timestamps are
+ * stripped by the service whitelist.
+ */
+export const updateObservation = async (req: AuthRequest, res: Response) => {
+  try {
+    const observation = await observationService.updateObservation(
+      req.params.id,
+      { userId: req.userId as string, role: req.userRole },
+      req.body,
+    );
+    res.json({ success: true, data: observation });
+  } catch (error: any) {
+    res
+      .status(observationErrorStatus(error))
+      .json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * PUT /api/experts/observations/:id/unpublish
+ *
+ * Sets `isPublic = false`, preserving the record. Same ownership rule
+ * as updateObservation. There is no physical delete endpoint.
+ */
+export const unpublishObservation = async (req: AuthRequest, res: Response) => {
+  try {
+    const observation = await observationService.unpublishObservation(
+      req.params.id,
+      { userId: req.userId as string, role: req.userRole },
+    );
+    res.json({ success: true, data: observation });
+  } catch (error: any) {
+    res
+      .status(observationErrorStatus(error))
+      .json({ success: false, message: error.message });
   }
 };

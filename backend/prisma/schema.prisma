@@ -141,6 +141,7 @@ model User {
   fossilRecords      FossilRecord[]
   validations        Validation[]
   assignedFossils     FossilRecord[] @relation("FossilExpert")
+  expertObservations  ExpertObservation[] @relation("ObservationAuthor")
 }
 
 model FossilRecord {
@@ -251,6 +252,7 @@ model FossilRecord {
   //
   images            FossilImage[]
   validations       Validation[]
+  expertObservations ExpertObservation[]
 }
 
 model FossilImage {
@@ -291,4 +293,44 @@ model Validation {
 
   validatedAt DateTime @default(now())
   updatedAt   DateTime?
+}
+
+//
+// OBSERVACIONES CIENTIFICAS DEL EXPERTO
+//
+// Independiente de Validation: las observaciones documentan el analisis
+// cientifico del hallazgo (morfologia, identificacion, conservacion) y NO
+// representan una decision de aprobacion/rechazo. `isPublic` controla la
+// visibilidad: false = solo EXPERTO/SUPER_ADMIN. No hay borrado fisico;
+// despublicar conserva el registro.
+//
+model ExpertObservation {
+  id        String   @id @default(uuid())
+
+  //
+  // RELACION CON HALLAZGO
+  //
+  fossilId  String
+  fossil    FossilRecord @relation(fields: [fossilId], references: [id], onDelete: Cascade)
+
+  //
+  // EXPERTO AUTOR
+  //
+  expertId  String
+  expert    User @relation("ObservationAuthor", fields: [expertId], references: [id])
+
+  //
+  // CONTENIDO
+  //
+  content   String
+  isPublic  Boolean @default(true)
+
+  //
+  // FECHAS
+  //
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([fossilId])
+  @@index([expertId])
 }

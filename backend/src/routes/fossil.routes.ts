@@ -10,6 +10,7 @@ router.get('/', optionalAuthMiddleware, fossilController.getFossils);
 router.get('/approved', fossilController.getApprovedFossils);
 router.get('/my', authMiddleware, fossilController.getMyFossils);
 router.get('/:id', optionalAuthMiddleware, fossilController.getFossilById);
+router.get('/:id/observations', optionalAuthMiddleware, fossilController.getFossilObservations);
 router.put('/:id', authMiddleware, fossilController.updateFossil);
 router.delete('/:id', authMiddleware, fossilController.deleteFossil);
 

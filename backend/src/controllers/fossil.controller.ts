@@ -1,5 +1,6 @@
 import { Response, Request } from 'express';
 import * as fossilService from '../services/fossil.service';
+import * as observationService from '../services/observation.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { ApprovalStatus, UserRole } from '@prisma/client';
 
@@ -75,6 +76,28 @@ export const getApprovedFossils = async (req: Request, res: Response) => {
     res.json({ success: true, data: fossils });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * GET /api/fossils/:id/observations
+ *
+ * Public endpoint (optional auth). Returns the fossil's expert
+ * observations ordered oldest-first. Anonymous users, CIUDADANO and
+ * OPERADOR only receive `isPublic = true` records; EXPERTO and
+ * SUPER_ADMIN receive all of them. The expert relation never includes
+ * email — only id/firstName/lastName.
+ */
+export const getFossilObservations = async (req: AuthRequest, res: Response) => {
+  try {
+    const observations = await observationService.getFossilObservations(
+      req.params.id,
+      { userId: req.userId, role: req.userRole },
+    );
+    res.json({ success: true, data: observations });
+  } catch (error: any) {
+    const status = isNotFoundError(error) ? 404 : 500;
+    res.status(status).json({ success: false, message: error.message });
   }
 };
 

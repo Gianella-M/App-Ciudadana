@@ -100,11 +100,28 @@ export const getFossilById = async (id: string) => {
           email: true,
         },
       },
-      images: true,
+      images: {
+        orderBy: { order: 'asc' },
+      },
       fossilTypeModel: true,
       materialTypeModel: true,
       placeTypeModel: true,
       buildingRelationModel: true,
+      // Validation trail for the detail view. The expert relation is
+      // limited to public identity fields — never email — because this
+      // endpoint is reachable anonymously.
+      validations: {
+        orderBy: { validatedAt: 'desc' },
+        include: {
+          expert: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+        },
+      },
     },
   });
 
