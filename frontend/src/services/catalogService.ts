@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { FossilTypeModel, MaterialTypeModel, PlaceTypeModel, BuildingRelationModel } from '../types';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 // Public catalog services - for form dropdowns
 export const catalogService = {
