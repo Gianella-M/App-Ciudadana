@@ -1,5 +1,6 @@
 import prisma from '../config/database';
 import { ApprovalStatus, UserRole } from '@prisma/client';
+import { discardImages, isCloudinaryAssetUrl } from './imageStorage';
 
 export const createFossil = async (userId: string, data: any, imagePaths: string[]) => {
   // Extract catalog IDs from the request data
@@ -299,7 +300,11 @@ export const updateFossil = async (
 export const deleteFossil = async (id: string, actor: FossilActor) => {
   const fossil = await prisma.fossilRecord.findUnique({
     where: { id },
-    select: { userId: true, status: true },
+    select: {
+      userId: true,
+      status: true,
+      images: { select: { imagePath: true } },
+    },
   });
   if (!fossil) {
     throw new Error('Fósil no encontrado');
@@ -308,6 +313,37 @@ export const deleteFossil = async (id: string, actor: FossilActor) => {
   await prisma.fossilRecord.delete({
     where: { id },
   });
+
+  // FossilImage rows cascade-delete with the fossil, but remote
+  // (Cloudinary) assets would orphan. Destroy each unique remote URL —
+  // EXCEPT any still referenced by another FossilImage row (defensive:
+  // imagePath is per-row, but a shared URL must never be deleted).
+  // Local filenames keep the existing behavior (files stay on disk).
+  const remoteUrls = [
+    ...new Set(
+      (fossil.images ?? []).map((img) => img.imagePath).filter(isCloudinaryAssetUrl),
+    ),
+  ];
+  const orphanedUrls: string[] = [];
+  for (const url of remoteUrls) {
+    const stillReferenced = await prisma.fossilImage.count({
+      where: { imagePath: url },
+    });
+    if (stillReferenced === 0) {
+      const failed = await discardImages([url]);
+      orphanedUrls.push(...failed);
+    }
+  }
+  if (orphanedUrls.length > 0) {
+    // The fossil IS deleted (DB state is consistent) but some remote
+    // assets could not be destroyed — likely a transient Cloudinary
+    // error. Log the exact URLs so they can be cleaned up manually or
+    // by a follow-up script; the client still gets a truthful success.
+    console.warn(
+      `[deleteFossil] Fossil ${id} deleted, but ${orphanedUrls.length} Cloudinary asset(s) could not be destroyed:`,
+      orphanedUrls,
+    );
+  }
 };
 
 // =====================================================================

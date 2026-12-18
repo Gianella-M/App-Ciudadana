@@ -2,17 +2,10 @@ import multer from 'multer';
 import path from 'path';
 import { Request } from 'express';
 
-const UPLOAD_DIR = path.join(__dirname, '..', 'uploads');
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, UPLOAD_DIR);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  },
-});
+// Files are kept in memory (buffers) so the storage backend can be
+// chosen per environment: Cloudinary when configured, local disk
+// otherwise. See src/services/imageStorage.ts.
+const storage = multer.memoryStorage();
 
 const fileFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowedTypes = /jpeg|jpg|png|webp/;

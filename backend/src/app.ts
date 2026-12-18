@@ -20,6 +20,12 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Liveness probe for hosting platforms (Render). Intentionally minimal:
+// no version, env, or internals are exposed.
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok' });
+});
+
 // Serve static files from uploads
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 

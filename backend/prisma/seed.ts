@@ -6,9 +6,6 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting seed...');
 
-  // Hash passwords
-  const password = await bcrypt.hash('password123', 10);
-
   // Create catalog entries
   console.log('📚 Creating catalog entries...');
 
@@ -82,6 +79,20 @@ async function main() {
       create: relation,
     });
   }
+
+  // Test users and sample fossils are OPT-IN: they are created with a
+  // publicly known password, so they must never be seeded implicitly
+  // (e.g. into the pilot/production database). Set SEED_TEST_DATA=true
+  // to include them in a development database.
+  if (process.env.SEED_TEST_DATA !== 'true') {
+    console.log(
+      '⏭️  Skipping test users and fossils (set SEED_TEST_DATA=true to include them).',
+    );
+    return;
+  }
+
+  // Hash passwords
+  const password = await bcrypt.hash('password123', 10);
 
   // Get catalog IDs for fossil creation
   const fossilTypeMolusco = await prisma.fossilTypeModel.findUnique({ where: { name: 'Molusco' } });
@@ -220,8 +231,6 @@ async function main() {
       materialTypeId: materialTypeHueso?.id,
       placeTypeId: placeTypeConstruccion?.id,
       buildingRelationId: buildingRelationOtro?.id,
-      materialTypeId: materialTypeHueso?.id,
-      placeTypeId: placeTypeConstruccion?.id,
       latitude: -27.4680,
       longitude: -58.8290,
       address: 'Calle San Martín 567, Corrientes',

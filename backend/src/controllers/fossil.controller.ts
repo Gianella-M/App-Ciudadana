@@ -2,6 +2,7 @@ import { Response, Request } from 'express';
 import * as fossilService from '../services/fossil.service';
 import * as observationService from '../services/observation.service';
 import { AuthRequest } from '../middlewares/auth.middleware';
+import { storeImages, discardImages } from '../services/imageStorage';
 import { ApprovalStatus, UserRole } from '@prisma/client';
 
 export const createFossil = async (req: AuthRequest, res: Response) => {
@@ -24,8 +25,16 @@ export const createFossil = async (req: AuthRequest, res: Response) => {
       buildingRelationId: req.body.buildingRelationId || undefined,
     };
 
-    const filenames = files.map((f) => f.filename);
-    const fossil = await fossilService.createFossil(req.userId!, data, filenames);
+    const imagePaths = await storeImages(files);
+    let fossil;
+    try {
+      fossil = await fossilService.createFossil(req.userId!, data, imagePaths);
+    } catch (error) {
+      // The DB rejected the fossil after the images were already
+      // uploaded — destroy the remote assets so they don't orphan.
+      await discardImages(imagePaths);
+      throw error;
+    }
     res.status(201).json({ success: true, data: fossil });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message });
