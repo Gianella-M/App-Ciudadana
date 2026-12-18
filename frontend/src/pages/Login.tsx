@@ -87,7 +87,7 @@ export const Login: React.FC = () => {
                 <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
                 <input
                   type="email"
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
+                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-[#4a3d2c] placeholder-[#a8a29e] [-webkit-text-fill-color:#4a3d2c]"
                   placeholder="tu@email.com"
                   value={formData.email}
                   onChange={(e) => {
@@ -108,7 +108,7 @@ export const Login: React.FC = () => {
                 <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-stone-400" />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className="w-full pl-12 pr-12 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-stone-900 placeholder-stone-400"
+                  className="w-full pl-12 pr-12 py-3 rounded-xl border border-stone-200 focus:border-nature-500 focus:ring-2 focus:ring-nature-200 transition-all outline-none text-[#4a3d2c] placeholder-[#a8a29e] [-webkit-text-fill-color:#4a3d2c]"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => {
