@@ -1,5 +1,5 @@
 import api from './api';
-import { FossilRecord } from '../types';
+import { ExpertObservation, FossilRecord } from '../types';
 
 /**
  * WU4 expert service — front-end of the expert validation panel.
@@ -65,6 +65,40 @@ export const expertService = {
       success: boolean;
       data: FossilRecord;
     }>(`/experts/fossils/${id}`, data);
+    return response.data.data;
+  },
+
+  /**
+   * Expert observations — scientific notes independent of validation.
+   * expertId is always resolved server-side from the JWT.
+   */
+  async createObservation(
+    fossilId: string,
+    data: { content: string; isPublic?: boolean },
+  ): Promise<ExpertObservation> {
+    const response = await api.post<{
+      success: boolean;
+      data: ExpertObservation;
+    }>(`/experts/fossils/${fossilId}/observations`, data);
+    return response.data.data;
+  },
+
+  async updateObservation(
+    id: string,
+    data: { content?: string; isPublic?: boolean },
+  ): Promise<ExpertObservation> {
+    const response = await api.put<{
+      success: boolean;
+      data: ExpertObservation;
+    }>(`/experts/observations/${id}`, data);
+    return response.data.data;
+  },
+
+  async unpublishObservation(id: string): Promise<ExpertObservation> {
+    const response = await api.put<{
+      success: boolean;
+      data: ExpertObservation;
+    }>(`/experts/observations/${id}/unpublish`);
     return response.data.data;
   },
 };

@@ -95,6 +95,29 @@ export interface Validation {
   };
 }
 
+/**
+ * Scientific observation written by an expert about a fossil record.
+ * Independent of Validation — never represents an approve/reject
+ * decision. `isPublic=false` records are only visible to EXPERTO and
+ * SUPER_ADMIN. There is no physical delete; unpublishing keeps the row.
+ */
+export interface ExpertObservation {
+  id: string;
+  fossilId: string;
+  expertId: string;
+  content: string;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** Author — public endpoints never include email. */
+  expert?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string;
+  };
+}
+
 export interface FossilRecord {
   id: string;
   userId: string;

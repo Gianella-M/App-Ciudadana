@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { fossilService } from '../services/fossilService';
-import { FossilRecord } from '../types';
-import { MapPin, Calendar, User, FileText, CheckCircle, XCircle, Clock, ArrowLeft, Map as MapIcon } from 'lucide-react';
+import { FossilRecord, Era, Validation } from '../types';
+import { MapPin, Calendar, User, FileText, CheckCircle, XCircle, Clock, ArrowLeft, Map as MapIcon, Globe, ShieldCheck } from 'lucide-react';
 import { ImageCarousel } from '../components/ImageCarousel';
+import { ExpertObservations } from '../components/ExpertObservations';
 import { Tooltip } from '../components/ui/Tooltip';
+import { useAuth } from '../hooks/useAuth';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { DivIcon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -30,6 +32,13 @@ const approvedIcon = createCustomIcon('#22c55e');
 const pendingIcon = createCustomIcon('#f59e0b');
 const rejectedIcon = createCustomIcon('#ef4444');
 
+const ERA_LABELS: Record<Era, string> = {
+  PRECAMBRICO: 'Precámbrico',
+  PALEOZOICO: 'Paleozoico',
+  MESOZOICO: 'Mesozoico',
+  CENOZOICO: 'Cenozoico',
+};
+
 function MapViewComponent({ center }: { center: [number, number] }) {
   const map = useMap();
   useEffect(() => {
@@ -41,6 +50,7 @@ function MapViewComponent({ center }: { center: [number, number] }) {
 export const FossilDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { isExpert } = useAuth();
   const [fossil, setFossil] = useState<FossilRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -109,6 +119,15 @@ export const FossilDetail: React.FC = () => {
     }
   };
 
+  const formatDate = (value?: string | null) => {
+    if (!value) return '—';
+    return new Date(value).toLocaleDateString('es-AR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -128,10 +147,16 @@ export const FossilDetail: React.FC = () => {
     );
   }
 
-  const hasImages = fossil.images && fossil.images.length > 0;
+  // EXPERTO/SUPER_ADMIN ven los datos técnicos completos. CIUDADANO,
+  // OPERADOR y visitantes anónimos ven la vista simplificada.
+  const canSeeTechnicalDetails = isExpert();
+
+  // Latest validation (validations arrive ordered by validatedAt desc).
+  const latestValidation: Validation | undefined = fossil.validations?.[0];
 
   return (
     <div className="space-y-6">
+      {/* 1. Encabezado */}
       <div className="flex items-center justify-between">
         <button
           onClick={() => navigate(-1)}
@@ -148,11 +173,18 @@ export const FossilDetail: React.FC = () => {
         </Tooltip>
       </div>
 
+      {/* 2. Título */}
       <div className="card">
         <h1 className="section-title mb-2">{fossil.title}</h1>
         {fossil.comments && <p className="text-stone-600">{fossil.comments}</p>}
       </div>
 
+      {/* 3. Galería de fotografías — inmediatamente después del título.
+          ImageCarousel maneja 0/1/N imágenes (placeholder, controles,
+          lightbox) y las recibe ordenadas por FossilImage.order. */}
+      <ImageCarousel images={fossil.images || []} title={fossil.title} />
+
+      {/* 4 + 5. Información general y ubicación/mapa */}
       <div className="grid md:grid-cols-2 gap-6">
         <div className="card">
           <h2 className="text-lg font-bold text-earth-700 mb-4 flex items-center space-x-2">
@@ -160,13 +192,6 @@ export const FossilDetail: React.FC = () => {
             <span>Información del Hallazgo</span>
           </h2>
           <div className="space-y-4">
-            <div className="flex items-start space-x-3">
-              <MapPin className="w-5 h-5 text-earth-600 mt-0.5" />
-              <div>
-                <p className="font-medium text-stone-800">Ubicación</p>
-                <p className="text-stone-600">{fossil.address}</p>
-              </div>
-            </div>
             <div className="flex items-start space-x-3">
               <Calendar className="w-5 h-5 text-earth-600 mt-0.5" />
               <div>
@@ -189,6 +214,56 @@ export const FossilDetail: React.FC = () => {
                 </p>
               </div>
             </div>
+            {fossil.description && (
+              <div>
+                <p className="font-medium text-stone-800">Descripción</p>
+                <p className="text-stone-600 whitespace-pre-wrap">{fossil.description}</p>
+              </div>
+            )}
+
+            {/* Datos técnicos del hallazgo */}
+            <div className="border-t border-stone-200 pt-4 space-y-3">
+              <div>
+                <p className="text-sm text-stone-500">Tipo de Fósil</p>
+                <p className="font-medium text-stone-800">{fossil.fossilTypeModel?.name || fossil.fossilType}</p>
+              </div>
+              <div>
+                <p className="text-sm text-stone-500">Material</p>
+                <p className="font-medium text-stone-800">{fossil.materialTypeModel?.name || fossil.materialType}</p>
+              </div>
+              <div>
+                <p className="text-sm text-stone-500">Tipo de Lugar</p>
+                <p className="font-medium text-stone-800">{fossil.placeTypeModel?.name || fossil.placeType}</p>
+              </div>
+              {fossil.era && (
+                <div>
+                  <p className="text-sm text-stone-500">Época / Antigüedad</p>
+                  <p className="font-medium text-stone-800">{ERA_LABELS[fossil.era] ?? fossil.era}</p>
+                </div>
+              )}
+
+              {/* Campos técnicos solo para EXPERTO/SUPER_ADMIN */}
+              {canSeeTechnicalDetails && (
+                <>
+                  <div>
+                    <p className="text-sm text-stone-500">Relación con el Edificio</p>
+                    <p className="font-medium text-stone-800">
+                      {fossil.buildingRelationModel?.name || fossil.buildingRelation}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-stone-500">Consulta en Internet</p>
+                    <p className="font-medium text-stone-800 flex items-center space-x-1">
+                      <Globe className="w-4 h-4 text-stone-400" />
+                      <span>{fossil.internetConsultation ? 'Sí' : 'No'}</span>
+                    </p>
+                    {fossil.consultedSite && (
+                      <p className="text-xs text-stone-500 mt-1">{fossil.consultedSite}</p>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -197,6 +272,25 @@ export const FossilDetail: React.FC = () => {
             <MapIcon className="w-5 h-5" />
             <span>Ubicación en el Mapa</span>
           </h2>
+          <div className="space-y-3 mb-4">
+            <div className="flex items-start space-x-3">
+              <MapPin className="w-5 h-5 text-earth-600 mt-0.5" />
+              <div>
+                <p className="font-medium text-stone-800">Dirección</p>
+                <p className="text-stone-600">
+                  {fossil.address}
+                  {fossil.city ? `, ${fossil.city}` : ''}
+                  {fossil.province ? `, ${fossil.province}` : ''}
+                </p>
+              </div>
+            </div>
+            <div>
+              <p className="text-sm text-stone-500">Coordenadas</p>
+              <p className="font-medium text-stone-800">
+                {fossil.latitude.toFixed(5)}, {fossil.longitude.toFixed(5)}
+              </p>
+            </div>
+          </div>
           <div className="h-64 rounded-lg overflow-hidden">
             <MapContainer
               center={[fossil.latitude, fossil.longitude]}
@@ -220,36 +314,64 @@ export const FossilDetail: React.FC = () => {
         </div>
       </div>
 
-      <div className="card">
-        <h2 className="text-lg font-bold text-earth-700 mb-4">Detalles Técnicos</h2>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <p className="text-sm text-stone-500">Tipo de Fósil</p>
-            <p className="font-medium text-stone-800">{fossil.fossilTypeModel?.name || fossil.fossilType}</p>
-          </div>
-          <div>
-            <p className="text-sm text-stone-500">Material</p>
-            <p className="font-medium text-stone-800">{fossil.materialTypeModel?.name || fossil.materialType}</p>
-          </div>
-          <div>
-            <p className="text-sm text-stone-500">Tipo de Lugar</p>
-            <p className="font-medium text-stone-800">{fossil.placeTypeModel?.name || fossil.placeType}</p>
-          </div>
-          <div>
-            <p className="text-sm text-stone-500">Relación con el Edificio</p>
-            <p className="font-medium text-stone-800">
-              {fossil.buildingRelationModel?.name || fossil.buildingRelation}
-            </p>
-          </div>
-          {/* Age range field removed - not part of current schema */}
-          <div>
-            <p className="text-sm text-stone-500">Consulta en Internet</p>
-            <p className="font-medium text-stone-800">{fossil.internetConsultation ? 'Sí' : 'No'}</p>
+      {/* 6. Información de validación — solo si existe un registro.
+          El motivo de rechazo (Validation.comment en status RECHAZADO)
+          se muestra aquí, separado de las observaciones científicas. */}
+      {latestValidation && (
+        <div
+          className={`card border-l-4 ${
+            latestValidation.status === 'RECHAZADO'
+              ? 'border-l-red-500'
+              : latestValidation.status === 'APROBADO'
+                ? 'border-l-nature-500'
+                : 'border-l-amber-500'
+          }`}
+          data-testid="validation-section"
+        >
+          <h2 className="text-lg font-bold text-earth-700 mb-4 flex items-center space-x-2">
+            <ShieldCheck className="w-5 h-5" />
+            <span>Información de validación</span>
+          </h2>
+          <div className="space-y-2 text-sm">
+            <div className="flex flex-wrap gap-x-6 gap-y-1">
+              <p>
+                <span className="font-medium text-stone-500">Estado: </span>
+                <span className="text-stone-800">{latestValidation.status}</span>
+              </p>
+              <p>
+                <span className="font-medium text-stone-500">Experto: </span>
+                <span className="text-stone-800">
+                  {latestValidation.expert
+                    ? `${latestValidation.expert.firstName} ${latestValidation.expert.lastName}`
+                    : 'No registrado'}
+                </span>
+              </p>
+              <p>
+                <span className="font-medium text-stone-500">Fecha: </span>
+                <span className="text-stone-800">{formatDate(latestValidation.validatedAt)}</span>
+              </p>
+            </div>
+            {latestValidation.comment && (
+              <div
+                className={`rounded-lg p-3 mt-2 ${
+                  latestValidation.status === 'RECHAZADO'
+                    ? 'bg-red-50 border border-red-200'
+                    : 'bg-stone-50 border border-stone-200'
+                }`}
+              >
+                <p className="font-medium text-stone-700 mb-1">
+                  {latestValidation.status === 'RECHAZADO' ? 'Motivo del rechazo:' : 'Comentario:'}
+                </p>
+                <p className="text-stone-700 whitespace-pre-wrap">{latestValidation.comment}</p>
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      )}
 
-      {hasImages && <ImageCarousel images={fossil.images} title={fossil.title} />}
+      {/* 7. Observaciones del experto — sección diferenciada,
+          independiente del estado de validación. */}
+      <ExpertObservations fossilId={fossil.id} />
     </div>
   );
 };

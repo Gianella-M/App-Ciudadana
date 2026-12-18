@@ -4,6 +4,7 @@ import { ArrowLeft, Save, AlertCircle, CheckCircle } from 'lucide-react';
 import { expertService } from '../services/expertService';
 import { catalogService } from '../services/catalogService';
 import { ImageCarousel } from '../components/ImageCarousel';
+import { ExpertObservations } from '../components/ExpertObservations';
 import { Modal } from '../components/ui/Modal';
 import {
   ApprovalStatus,
@@ -270,6 +271,7 @@ export const ExpertFossilEdit: React.FC = () => {
           </div>
         </div>
         <ReadOnlySummary fossil={fossil} />
+        <ExpertObservations fossilId={fossil.id} />
       </div>
     );
   }
@@ -525,6 +527,10 @@ export const ExpertFossilEdit: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Expert observations — independent of the edit form and of the
+          approve/reject decisions handled from the dashboard. */}
+      <ExpertObservations fossilId={fossil.id} />
 
       {/* Cancel confirmation modal */}
       <Modal

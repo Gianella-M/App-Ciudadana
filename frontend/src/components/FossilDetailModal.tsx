@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { X, XCircle } from 'lucide-react';
-import { FossilRecord, Validation } from '../types';
+import { FossilRecord, Era, Validation } from '../types';
 import { ImageCarousel } from './ImageCarousel';
+import { ExpertObservations } from './ExpertObservations';
 
 interface FossilDetailModalProps {
   /** Fossil to display. When null the modal renders nothing. */
@@ -17,12 +18,22 @@ const STATUS_LABELS: Record<string, string> = {
   PENDIENTE: 'Pendiente',
 };
 
+const ERA_LABELS: Record<Era, string> = {
+  PRECAMBRICO: 'Precámbrico',
+  PALEOZOICO: 'Paleozoico',
+  MESOZOICO: 'Mesozoico',
+  CENOZOICO: 'Cenozoico',
+};
+
 /**
  * Shared read-only detail modal for a fossil record.
  *
  * Used by the admin dashboard (recent activity + rejected fossils).
  * Closes on Escape, backdrop click, or the X button. The parent owns
  * the open/close state, so list filters and pagination are preserved.
+ *
+ * Section order mirrors FossilDetail: title → photo gallery → general
+ * info → validation → expert observations.
  *
  * Validation block: prefers `fossil.rejection` (computed by the admin
  * rejected endpoint), falls back to the most recent RECHAZADO entry in
@@ -97,7 +108,10 @@ export const FossilDetailModal: React.FC<FossilDetailModalProps> = ({
           </button>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        {/* Photo gallery — right after the title, same as FossilDetail. */}
+        <ImageCarousel images={fossil.images || []} title={fossil.title} />
+
+        <div className="grid md:grid-cols-2 gap-6 mt-6">
           {/* Left column — fossil + citizen info */}
           <div className="space-y-4 text-sm">
             <div>
@@ -128,6 +142,12 @@ export const FossilDetailModal: React.FC<FossilDetailModalProps> = ({
                 {fossil.materialTypeModel?.name || 'No especificado'}
               </p>
             </div>
+            {fossil.era && (
+              <div>
+                <p className="font-semibold text-stone-800">Época</p>
+                <p className="text-stone-600">{ERA_LABELS[fossil.era] ?? fossil.era}</p>
+              </div>
+            )}
             <div>
               <p className="font-semibold text-stone-800">Ubicación</p>
               <p className="text-stone-600">
@@ -155,7 +175,7 @@ export const FossilDetailModal: React.FC<FossilDetailModalProps> = ({
             </div>
           </div>
 
-          {/* Right column — validation info + photos */}
+          {/* Right column — validation info */}
           <div className="space-y-4">
             <div
               className={`rounded-lg p-4 border ${
@@ -208,8 +228,13 @@ export const FossilDetailModal: React.FC<FossilDetailModalProps> = ({
                 </p>
               )}
             </div>
-            <ImageCarousel images={fossil.images || []} title={fossil.title} />
           </div>
+        </div>
+
+        {/* Expert observations — self-fetching; SUPER_ADMIN sees all,
+            citizens/operators only public ones. */}
+        <div className="mt-6">
+          <ExpertObservations fossilId={fossil.id} />
         </div>
       </div>
     </div>

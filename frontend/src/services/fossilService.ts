@@ -1,5 +1,5 @@
 import api from './api';
-import { FossilRecord, PaginatedResponse } from '../types';
+import { ExpertObservation, FossilRecord, PaginatedResponse } from '../types';
 
 export const fossilService = {
   /**
@@ -44,6 +44,19 @@ export const fossilService = {
 
   async getMyFossils(): Promise<FossilRecord[]> {
     const response = await api.get<{ success: boolean; data: FossilRecord[] }>('/fossils/my');
+    return response.data.data;
+  },
+
+  /**
+   * Expert observations of a fossil, oldest first. Public/private
+   * filtering is resolved server-side from the caller's role: staff
+   * (EXPERTO/SUPER_ADMIN) receive all records, everyone else only
+   * `isPublic = true`.
+   */
+  async getFossilObservations(fossilId: string): Promise<ExpertObservation[]> {
+    const response = await api.get<{ success: boolean; data: ExpertObservation[] }>(
+      `/fossils/${fossilId}/observations`,
+    );
     return response.data.data;
   },
 };
