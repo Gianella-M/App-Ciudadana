@@ -33,9 +33,15 @@ import type { FossilRecord } from '../types';
 const {
   getFossilByIdMock,
   editFossilMock,
+  createObservationMock,
+  updateObservationMock,
+  unpublishObservationMock,
 } = vi.hoisted(() => ({
   getFossilByIdMock: vi.fn(),
   editFossilMock: vi.fn(),
+  createObservationMock: vi.fn(),
+  updateObservationMock: vi.fn(),
+  unpublishObservationMock: vi.fn(),
 }));
 
 vi.mock('../services/expertService', () => ({
@@ -44,7 +50,47 @@ vi.mock('../services/expertService', () => ({
     editFossil: editFossilMock,
     getPendingFossils: vi.fn(),
     getStats: vi.fn(),
+    createObservation: createObservationMock,
+    updateObservation: updateObservationMock,
+    unpublishObservation: unpublishObservationMock,
   },
+}));
+
+// The page loads catalog dropdowns via catalogService (raw axios) and
+// renders ExpertObservations, which needs an auth context. Mock both.
+vi.mock('../services/catalogService', () => ({
+  catalogService: {
+    getActiveFossilTypes: vi.fn().mockResolvedValue([
+      { id: 'fossil-type-1', name: 'Molusco', isActive: true, createdAt: '', updatedAt: '' },
+      { id: 'fossil-type-2', name: 'Vertebrado', isActive: true, createdAt: '', updatedAt: '' },
+    ]),
+    getActiveMaterialTypes: vi.fn().mockResolvedValue([]),
+    getActivePlaceTypes: vi.fn().mockResolvedValue([]),
+    getActiveBuildingRelations: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('../services/fossilService', () => ({
+  fossilService: {
+    getFossilObservations: vi.fn().mockResolvedValue([]),
+  },
+}));
+
+vi.mock('../hooks/useAuth', () => ({
+  useAuth: () => ({
+    user: { id: 'exp-1', role: 'EXPERTO', firstName: 'Exp', lastName: 'erto' },
+    loading: false,
+    isAuthenticated: true,
+    hasRole: () => true,
+    isSuperAdmin: () => false,
+    isExpert: () => true,
+    isOperator: () => false,
+    isCitizen: () => true,
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    updateUser: vi.fn(),
+  }),
 }));
 
 // Capture navigation calls so we can assert the page returns to the
@@ -66,9 +112,8 @@ import { ExpertFossilEdit } from './ExpertFossilEdit';
 const baseFossil: FossilRecord = {
   id: 'f-1',
   userId: 'u-1',
-  name: 'Ammonite specimen',
+  title: 'Ammonite specimen',
   contact: undefined,
-  ageRange: 'AGE_18_25',
   latitude: -27.5,
   longitude: -58.8,
   address: 'Calle 123, Ciudad',
@@ -78,10 +123,11 @@ const baseFossil: FossilRecord = {
   buildingRelationId: 'building-relation-1',
   era: 'MESOZOICO',
   internetConsultation: false,
-  imagePath: 'f-1.jpg',
+  images: [],
   comments: undefined,
   consent: true,
   status: 'PENDIENTE',
+  featured: false,
   validations: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -149,7 +195,7 @@ describe('ExpertFossilEdit: form pre-fill', () => {
     });
   });
 
-  it('pre-fills the title field with the fossil name', async () => {
+  it('pre-fills the title field with the fossil title', async () => {
     getFossilByIdMock.mockResolvedValue(baseFossil);
     renderEditPage();
 
@@ -157,10 +203,10 @@ describe('ExpertFossilEdit: form pre-fill', () => {
     expect(titleInput.value).toBe('Ammonite specimen');
   });
 
-  it('pre-fills the description field with the fossil comments', async () => {
+  it('pre-fills the description field with the fossil description', async () => {
     getFossilByIdMock.mockResolvedValue({
       ...baseFossil,
-      comments: 'A well-preserved specimen from the Jurrasic.',
+      description: 'A well-preserved specimen from the Jurrasic.',
     });
     renderEditPage();
 
@@ -169,7 +215,20 @@ describe('ExpertFossilEdit: form pre-fill', () => {
   });
 
   it('renders a read-only photo gallery (image preview)', async () => {
-    getFossilByIdMock.mockResolvedValue(baseFossil);
+    getFossilByIdMock.mockResolvedValue({
+      ...baseFossil,
+      fossilType: 'MOLUSCO',
+      images: [
+        {
+          id: 'img-1',
+          imagePath: 'f-1.jpg',
+          order: 0,
+          isPrimary: true,
+          fossilId: 'f-1',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+    });
     renderEditPage();
 
     await waitFor(() => {
@@ -207,26 +266,41 @@ describe('ExpertFossilEdit: action buttons (pending fossil)', () => {
 
   it('clicking "Guardar cambios" calls editFossil with the form data and navigates back', async () => {
     getFossilByIdMock.mockResolvedValue(baseFossil);
-    editFossilMock.mockResolvedValue({ ...baseFossil, fossilType: 'VERTEBRADO' });
+    editFossilMock.mockResolvedValue({ ...baseFossil, fossilTypeId: 'fossil-type-2' });
     renderEditPage();
 
-    // Modify the fossilType to triangulate that the form is bound, not hardcoded.
+    // Modify the fossil type to triangulate that the form is bound, not hardcoded.
     const typeSelect = (await screen.findByLabelText(/tipo de fósil/i)) as HTMLSelectElement;
-    fireEvent.change(typeSelect, { target: { value: 'VERTEBRADO' } });
+    fireEvent.change(typeSelect, { target: { value: 'fossil-type-2' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    // jsdom does not dispatch the form submit event on button click, so
+    // submit the form directly (the button is type="submit" inside it).
+    const form = screen.getByRole('button', { name: /guardar cambios/i }).closest('form')!;
+    fireEvent.submit(form);
+
+    // Saving goes through a confirmation modal; its "Guardar cambios"
+    // button performs the action.
+    const saveButtons = await screen.findAllByRole('button', {
+      name: /guardar cambios/i,
+    });
+    fireEvent.click(saveButtons[saveButtons.length - 1]!);
 
     await waitFor(() => {
       expect(editFossilMock).toHaveBeenCalledTimes(1);
     });
     // The service MUST receive the id AND the form data (with the
-    // edited fossilType). This proves the form is bound to the
+    // edited fossilTypeId). This proves the form is bound to the
     // submission payload.
     const [passedId, passedData] = editFossilMock.mock.calls[0] as [string, Record<string, unknown>];
     expect(passedId).toBe('f-1');
-    expect(passedData.fossilType).toBe('VERTEBRADO');
-    // On success the page MUST navigate back to the dashboard.
-    expect(navigateMock).toHaveBeenCalledWith('/dashboard/expert');
+    expect(passedData.fossilTypeId).toBe('fossil-type-2');
+    // On success the page navigates back after a short confirmation delay.
+    await waitFor(
+      () => {
+        expect(navigateMock).toHaveBeenCalledWith('/dashboard/expert');
+      },
+      { timeout: 3000 },
+    );
   });
 
   it('clicking "Cancelar" navigates back WITHOUT calling any service', async () => {

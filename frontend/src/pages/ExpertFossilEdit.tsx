@@ -119,7 +119,7 @@ export const ExpertFossilEdit: React.FC = () => {
         setLoadError(`No se pudo cargar el fósil: ${message}`);
       })
       .finally(() => {
-        if (cancelled) setLoading(false);
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
