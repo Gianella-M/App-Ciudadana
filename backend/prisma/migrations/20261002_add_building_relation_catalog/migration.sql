@@ -24,7 +24,7 @@ CREATE UNIQUE INDEX "BuildingRelationModel_name_key" ON "BuildingRelationModel"(
 -- STEP 2: Insert initial catalog data
 -- ============================================================================
 
-INSERT INTO "BuildingRelationModel" (id, name, description, isActive, createdAt, updatedAt) VALUES
+INSERT INTO "BuildingRelationModel" (id, name, description, "isActive", "createdAt", "updatedAt") VALUES
     ('49a5863f-7f59-48e7-a56d-134c6cddc8d7', 'Propietario', 'Es propietario del edificio', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('39ddcf46-b07c-49ff-829e-5677c6e41b63', 'Vecino', 'Es vecino del edificio', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('c7174297-abc1-4a83-9421-ce5f9cf8039d', 'Transeúnte', 'Es transeúnte', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),

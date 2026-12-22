@@ -53,7 +53,7 @@ CREATE UNIQUE INDEX "PlaceTypeModel_name_key" ON "PlaceTypeModel"("name");
 -- ============================================================================
 
 -- Insert FossilTypeModel data
-INSERT INTO "FossilTypeModel" (id, name, description, isActive, createdAt, updatedAt) VALUES
+INSERT INTO "FossilTypeModel" (id, name, description, "isActive", "createdAt", "updatedAt") VALUES
     ('e0c4cb24-13cc-4a9f-bae3-3acc7d0f2827', 'Molusco', 'Restos de moluscos', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('600da678-f4ae-4687-ac2f-3b68742f8acf', 'Vegetal', 'Restos vegetales', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('70fd7c6b-69a0-4318-bc54-e7d0f8243b3b', 'Vertebrado', 'Restos de vertebrados', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -62,7 +62,7 @@ INSERT INTO "FossilTypeModel" (id, name, description, isActive, createdAt, updat
     ('1917d837-7edc-4d34-8d42-a0b310bacf0f', 'Desconocido', 'Tipo de fósil desconocido', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- Insert MaterialTypeModel data
-INSERT INTO "MaterialTypeModel" (id, name, description, isActive, createdAt, updatedAt) VALUES
+INSERT INTO "MaterialTypeModel" (id, name, description, "isActive", "createdAt", "updatedAt") VALUES
     ('4dd50750-926c-4dd2-9be5-b62d23a1e419', 'Caliza', 'Roca caliza', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('78c8f681-39e3-468d-9557-ac39dd881698', 'Arcilla', 'Arcilla', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('686fc8b6-ebd8-42c4-a53c-0cfbd269828e', 'Sílice', 'Sílice', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -71,7 +71,7 @@ INSERT INTO "MaterialTypeModel" (id, name, description, isActive, createdAt, upd
     ('32006b35-664e-4e80-9b60-05483073d7be', 'Otro', 'Otros materiales', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- Insert PlaceTypeModel data
-INSERT INTO "PlaceTypeModel" (id, name, description, isActive, createdAt, updatedAt) VALUES
+INSERT INTO "PlaceTypeModel" (id, name, description, "isActive", "createdAt", "updatedAt") VALUES
     ('5be80896-e12c-48f5-97c9-e480d0211456', 'Parque', 'Parque', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('03bfbaf1-f341-48cf-ac68-11aa8aa2d780', 'Calle', 'Calle', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('70ef416a-7327-4d11-b16e-a3836ee3d55e', 'Plaza', 'Plaza', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
